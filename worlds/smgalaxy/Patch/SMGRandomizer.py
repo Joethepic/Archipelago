@@ -6,7 +6,8 @@ from logging import getLogger
 import Utils
 from .SMGClientHelpers import GalaxyDestination, GalaxyShuffle
 from ..SMGSettings import get_base_rom_path
-from ..Constants.constants import GAME_NAME, CLIENT_NAME, CLIENT_VERSION, DOL_VERSION, PETARI_ZIP_MD5
+from ..Constants.constants import GAME_NAME, CLIENT_NAME, CLIENT_VERSION, DOL_VERSION, PETARI_ZIP_MD5, \
+    AP_WORLD_VERSION_NAME
 
 from worlds.Files import APAutoPatchInterface, AutoPatchRegister
 
@@ -148,6 +149,8 @@ class SuperMarioGalaxyRandomiser(APAutoPatchInterface, metaclass=AutoPatchRegist
             with zipfile.ZipFile(self.input_path, "r") as zf:
                 output = json.loads(zf.read("patch.json").decode('shift-jis'))
 
+            _check_server_version(output)
+
             patch = Patch(patcher, output)
 
             galaxies: dict[str, str] = patch.galaxies
@@ -221,3 +224,11 @@ def _get_archive_name() -> str:
         lib_path = f"lib-linux{sys.version_info.major}-{sys.version_info.minor}"
 
     return lib_path
+
+def _check_server_version(ap_output: dict):
+    """Compares the version provided in the patch manifest against the client's version."""
+    ap_world_version: str = ap_output[AP_WORLD_VERSION_NAME]
+    if ap_world_version != CLIENT_VERSION:
+        raise Utils.VersionException(f"Error! Server was generated with a different {GAME_NAME} " +
+             f"APWorld version.\nThe client version is {CLIENT_VERSION}!\nPlease verify you are using the " +
+             f"same APWorld as the generator, which is '{ap_world_version}'")
