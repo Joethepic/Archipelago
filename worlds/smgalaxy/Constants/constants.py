@@ -2,7 +2,7 @@ from enum import IntEnum
 
 # Client Constants
 AP_WORLD_VERSION_NAME: str = "APWorldVersion"
-CLIENT_VERSION: str = "V0.0.3"
+CLIENT_VERSION: str = "V0.1.0"
 DOL_VERSION: str = "V0.1.1"
 PETARI_ZIP_MD5 = "7ae4a419e82bf32804823be2fb1e1ef1"
 CLIENT_NAME: str = "SMG Client"
