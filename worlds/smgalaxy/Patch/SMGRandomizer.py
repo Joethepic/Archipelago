@@ -163,7 +163,7 @@ class SuperMarioGalaxyRandomiser(APAutoPatchInterface, metaclass=AutoPatchRegist
             luma_galaxies = [galaxy for galaxy in galaxy_shuffle if galaxy.type == "luma"]
             gateway_galaxy = [galaxy for galaxy in galaxy_shuffle if galaxy.type == "gateway"][0]
 
-            patch.update(dome_galaxies, dome_shuffle, luma_galaxies, galaxy_counts)
+            patch.update(dome_galaxies, dome_shuffle, luma_galaxies, galaxy_counts, gateway_galaxy)
 
             #patcher.add_file("/Archipelago/Patch.arc", bytes(0x1000))
 

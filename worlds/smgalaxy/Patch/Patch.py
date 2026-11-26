@@ -62,7 +62,7 @@ class Patch:
             "PatchFile": PatchFile(),
         }
 
-    def update(self, galaxy_shuffle: list[GalaxyDestination], dome_shuffle: dict[int, int], luma_shuffle: list[GalaxyDestination], star_requirements: dict[str, int]) -> None:
+    def update(self, galaxy_shuffle: list[GalaxyDestination], dome_shuffle: dict[int, int], luma_shuffle: list[GalaxyDestination], star_requirements: dict[str, int], gateway_galaxy: GalaxyDestination) -> None:
         for object_name, object in self.objects.items():
             print(f"Updating {object_name}")
 
@@ -71,7 +71,8 @@ class Patch:
                           dome_shuffle=dome_shuffle,
                           luma_shuffle=luma_shuffle,
                           show_galaxies=self.show_galaxies,
-                          star_requirements=star_requirements)
+                          star_requirements=star_requirements,
+                          gateway_galaxy=gateway_galaxy)
 
     def build_dol(self, dol: DOL) -> None:
         self.dol = SMGDOL(dol)
