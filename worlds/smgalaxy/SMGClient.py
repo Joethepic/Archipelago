@@ -1,6 +1,5 @@
 import asyncio
 import os
-from pathlib import Path
 import sys
 from typing import Optional
 import copy
@@ -22,7 +21,7 @@ from settings import get_settings
 import dolphin_memory_engine as dme
 
 # Load settings and enforce that SMG options exist. If they do, import their name and save for later use.
-from .SMGSettings import SuperMarioGalaxySettings, DolphinProcessName
+from .SMGSettings import SuperMarioGalaxySettings, DolphinProcessName, get_modded_rom_dir
 
 DME_DOLPHIN_PROCESS_NAME_ENV_VARIABLE = "DME_DOLPHIN_PROCESS_NAME"
 
@@ -556,10 +555,10 @@ async def _main(connect, password):
         logger.error(client_msg)
         Utils.messagebox(f"Main Client Issue {CLIENT_NAME}", client_msg, True)
         raise clientEx
-    
+
 # launches/starts everything we need
 def launch(*launch_args: str):
-    import colorama, os
+    import colorama
     dolphin_launcher: DolphinLauncher = DolphinLauncher()
     Utils.init_logging(CLIENT_NAME)
     logger.info(f"Starting {CLIENT_NAME}")
@@ -569,24 +568,18 @@ def launch(*launch_args: str):
     args = parser.parse_args(launch_args)
     iso_path: str = ""
 
-    try:
-        from .Patch.SMGRandomizer import SuperMarioGalaxyRandomiser
-        if args.apsmg_file:
-            output_directory = Path(args.apsmg_file).parent
-            iso_name = ''.join(os.path.basename(args.apsmg_file).split('.')[:-1])
-            iso_path = os.path.join(output_directory, iso_name + '.iso')
-
-            SuperMarioGalaxyRandomiser(args.apsmg_file).patch(iso_path)
-    except Exception as patchEx:
-        error_str: str = str(patchEx)
-        if "wii magic word is not" in str(patchEx).lower():
-            error_str = f"Detected a non-ISO file was provide. {CLIENT_NAME} only works with North American ISO files currently."
-
-        client_msg: str = (f"An unknown error occurred while trying to patch a file for {CLIENT_NAME}.\n" +
-            f"Additional details:\n{error_str}")
-        logger.error(client_msg)
-        Utils.messagebox(f"Patch Client Issue {CLIENT_NAME}", client_msg, True)
-        raise patchEx
+    if args.apsmg_file:
+        try:
+            from .Patch.SMGRandomizer import SuperMarioGalaxyRandomiser
+            if not SuperMarioGalaxyRandomiser().patch(args.apsmg_file):
+                return
+            iso_path = get_modded_rom_dir()
+        except Exception as e:
+            client_msg: str = (f"An unknown error occurred while trying to patch a file for {CLIENT_NAME}.\n" +
+                f"Additional details:\n{type(e).__name__}: {str(e)}")
+            logger.error(client_msg)
+            Utils.messagebox(f"Patch Client Issue {CLIENT_NAME}", client_msg, True)
+            raise e
 
     Utils.asyncio.run(dolphin_launcher.launch_dolphin_async(iso_path))
     colorama.just_fix_windows_console()
