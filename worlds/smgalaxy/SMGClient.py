@@ -56,13 +56,15 @@ class GalaxyCommand(ClientCommandProcessor):
         Format: address:port (123.45.67.89:12345) with address between 0 and 255, and port between 0 and 65535."""
         if not isinstance(self.ctx, GalaxyContext):
             return
-        
+
         # Sanitize the input because I do not trust the user
         try:
             host, port = host_and_port.split(":")
         except:
             logger.error("Invalid format, expected in the form: address:port.")
             return
+
+        host = host.lower().replace("localhost", "127.0.0.1")
 
         octets = host.split(".")
 
@@ -87,7 +89,7 @@ class GalaxyCommand(ClientCommandProcessor):
         self.ctx.port = port
         await self.ctx.wii.open(host, port)
 
-        logger.info(f"Started listening on {host}:{port}.")
+        logger.info(f"Started listening on {host.replace("127.0.0.1", "localhost")}:{port}.")
 
     def _cmd_kill_mario(self):
         logger.info("Killing mario through command")
