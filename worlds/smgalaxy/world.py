@@ -180,7 +180,7 @@ class SMGWorld(World):
     def set_rules(self):
         Rules.set_rules(self, self.player)
         for loc, data in hungry_luma_events_table.items():
-            if data.default_access:
+            if data.default_access is not None:
                 self.set_rule(self.get_location(loc), data.default_access)
     
     def create_item(self, name: str) -> SMGItem:
