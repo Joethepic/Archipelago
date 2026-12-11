@@ -1,4 +1,5 @@
 from enum import IntEnum
+from typing import NamedTuple
 
 # Client Constants
 AP_WORLD_VERSION_NAME: str = "APWorldVersion"
@@ -7,8 +8,23 @@ DOL_VERSION: str = "V0.1.1"
 PETARI_ZIP_MD5 = "7ae4a419e82bf32804823be2fb1e1ef1"
 CLIENT_NAME: str = "SMG Client"
 GAME_NAME: str = "Super Mario Galaxy"
-CLEAN_MD5: int = 0xf99a97f9ae4dccd1db45e9aaab9cebd8
-EXPECTED_GAME_ID: str = "RMGE01"
+
+class RomInfo(NamedTuple):
+    game_id: str
+    md5: str
+    region: str
+
+ROM_INFOS = [
+    RomInfo("RMGJ01", "de205dd5e379f5bd2e0fcea8cae9497b", "JAP"),
+    RomInfo("RMGE01", "f99a97f9ae4dccd1db45e9aaab9cebd8", "USA"),
+    RomInfo("RMGP01", "a8c962d1922f7521dc4b07348e4e8a51", "PAL"),
+    RomInfo("RMGK01", "6d015e6dd8136157073ce6400dddd427", "KOR"),
+]
+
+EXPECTED_GAME_IDS: list[str] = [info.game_id for info in ROM_INFOS]
+CLEAN_MD5S: list[str] = [info.md5 for info in ROM_INFOS]
+
+PATCH_LOGGER: str = "SMG Patcher Logger"
 
 WAIT_TIMER_LONG_TIMEOUT: int = 5
 WAIT_TIMER_SHORT_TIMEOUT: float = 0.125

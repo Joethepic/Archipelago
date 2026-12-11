@@ -1,6 +1,6 @@
 import os
 import settings
-from .Constants.constants import GAME_NAME,EXPECTED_GAME_ID, CLEAN_MD5, InvalidCleanISOError
+from .Constants.constants import CLEAN_MD5S, GAME_NAME, EXPECTED_GAME_IDS, ROM_INFOS, InvalidCleanISOError, PATCH_LOGGER, RomInfo
 
 class EmulatorExecutable(settings.UserFilePath):
     """
@@ -20,9 +20,15 @@ class EmulatorSettings(settings.Group):
     additional_args: EmulatorAdditionalArguments = EmulatorAdditionalArguments()
     auto_start: bool = True
 
-class ISOFile(settings.UserFilePath):
-    """Locate your Super Mario Galaxy ISO"""
-    description = "Super Mario Galaxy (USA) ISO"
+class ISOFile(settings.OptionalUserFilePath):
+    """Locate your vanilla Super Mario Galaxy ISO (absolute)"""
+    description = "Super Mario Galaxy ISO"
+    md5s = CLEAN_MD5S
+    copy_to = None
+
+class ModDestination(settings.OptionalUserFolderPath):
+    """Locate your modded AP Super Mario Galaxy ISO directory (absolute)"""
+    description = "AP Super Mario Galaxy ISO directory"
     copy_to = None
 
 class DolphinProcessName(str):
@@ -31,63 +37,80 @@ class DolphinProcessName(str):
 
 class SuperMarioGalaxySettings(settings.Group):
     """Various Super Mario Galaxy Settings"""
-    iso_file: ISOFile = ISOFile(ISOFile.copy_to)
+    iso_file: ISOFile = ISOFile("")
+    mod_destination: ModDestination = ModDestination("/")
     dolphin_settings: EmulatorSettings = EmulatorSettings()
     dolphin_process_name: DolphinProcessName = DolphinProcessName("")
+    _dumping = True
+
+def set_base_rom_path(path: str) -> None:
+    """Set the base rom path in the host.yaml settings."""
+    if not(os.path.exists(path) and os.path.isfile(path)):
+        return
+
+    options: settings.Settings = settings.get_settings()
+    options["smgalaxy.world_options"]["iso_file"] = path
+    options.save()
 
 def get_base_rom_path() -> str:
-    import Utils
-
-    """Gets the base rom path from the host.yml settings."""
+    """Gets the base rom path from the host.yaml settings."""
     options: settings.Settings = settings.get_settings()
-    file_name = options["smgalaxy.world_options"]["iso_file"]
+    return options["smgalaxy.world_options"]["iso_file"]
+
+def set_modded_rom_dir(path: str) -> None:
+    """Set the directory of the modded rom in the host.yaml settings."""
+    if not(os.path.exists(path) and os.path.isdir(path)):
+        return
     
-    if not (os.path.exists(file_name) and os.path.isfile(file_name)):
-        file_name = Utils.user_path(file_name)
-        options["smgalaxy.world_options"]["iso_file"] = file_name
+    options: settings.Settings = settings.get_settings()
+    options["smgalaxy.world_options"]["mod_destination"] = path
+    options.save()
 
-    #verify_base_rom(file_name)
-    return file_name
+def get_modded_rom_dir() -> str:
+    """Gets the directory of the modded rom from the host.yaml settings."""
+    options: settings.Settings = settings.get_settings()
+    return options["smgalaxy.world_options"]["mod_destination"]
 
-def verify_base_rom(clean_iso_path: str):
-    import hashlib
+def verify_base_rom() -> None:
+    from logging import getLogger
+
     """Verifies that the base Vanilla ROM against a few rules. First, the file is of type ISO, second, the MD5
     of the file matches against the one we expect, and third, we had a game id in the file that matches the games
-    official one"""
+    official one."""
     # Verify if the provided ISO file is a valid file extension and contains a valid Game ID.
     # Based on some similar code from (MIT License): https://github.com/LagoLunatic/wwrando
-    # Verifies we have a valid installation of Super Mario Galaxy USA. There are some regional file differences.
-    print(f"Verifying if the provided ISO is a valid copy of {GAME_NAME}...")
+    # Verifies we have a valid installation of Super Mario Galaxy. There are some regional file differences.
+    logger = getLogger(PATCH_LOGGER)
+    logger.info(f"Verifying if the provided ISO is a valid copy of {GAME_NAME}...")
 
-    # Reads the file in chunks, as its too big as a file on its own and could lead to the python process slowing
-    # down to process and read each byte. After reading each chunk, it updates and calculates the MD5
-    file_md5: str = ""
-    with open(clean_iso_path, "rb") as f:
+    base_rom_path = get_base_rom_path()
+
+    # Reads the first few bytes of the file to verify the game id
+    with open(base_rom_path, "rb") as f:
         # Grab the Magic Code and Game_ID with the file still open
-        f.seek(0)
         game_id = f.read(6).decode("shift_jis")
-        magic = game_id[:4]
-        print(f"Magic Code: {magic}; Game ID: {game_id}")
+    
+    magic = game_id[:4]
+    logger.info(f"Magic Code: {magic}; Game ID: {game_id}")
 
-        if magic == "CISO":
-            raise InvalidCleanISOError(f"The provided ISO is in CISO format. The {GAME_NAME} randomizer " +
-                "only supports ISOs in ISO format.")
+    if magic == "CISO":
+        raise InvalidCleanISOError(f"The provided ISO is in CISO format. The {GAME_NAME} randomizer " +
+            "only supports ISOs in ISO format.")
+    elif game_id not in EXPECTED_GAME_IDS:
+        raise InvalidCleanISOError(f"Non-{GAME_NAME} game detected. Please re-select the vanilla " +
+                f"{GAME_NAME} ISO.")
 
-        elif game_id != EXPECTED_GAME_ID:
-            # Checks this starts with "RMG" at least, otherwise user provided an entirely different game.
-            if game_id and game_id.startswith(EXPECTED_GAME_ID[:3]):
-                raise InvalidCleanISOError(f"Invalid version of {GAME_NAME}. " +
-                    "Currently, only the North American / English version is supported by this randomizer.")
-            else:
-                raise InvalidCleanISOError(f"Non-{GAME_NAME} game detected. Please re-select the vanilla " +
-                    f"{GAME_NAME}'s ISO (North American version).")
+    rom_info = ROM_INFOS[EXPECTED_GAME_IDS.index(game_id)]
+    logger.info(f"Detected a {rom_info.region} {GAME_NAME} ISO.")
+    logger.info("Verifying hash...")
 
-        f.seek(0)
-        file_md5 = hashlib.file_digest(f, "md5").hexdigest().lower()
-
-    # Verify that the file has the right has format first, as the wrong file could have been loaded.
-    if file_md5 != f"{CLEAN_MD5:032x}":
+    # Now validate the rom with the expected hashes
+    try:
+        ISOFile.validate(base_rom_path)
+    except:
         raise InvalidCleanISOError(f"Invalid vanilla {GAME_NAME} ISO.\nYour ISO may be corrupted or your " +
-            f"MD5 hashes do not match.\nCorrect ISO MD5 hash: {CLEAN_MD5:032x}\nYour ISO's MD5 hash: {file_md5}")
+            f"MD5 hashes do not match.\nCorrect ISO MD5 hash: {rom_info.md5:032x}")
+
+    logger.info("Hash verified!")
 
     return
