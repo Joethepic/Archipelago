@@ -9,6 +9,8 @@ PETARI_ZIP_MD5 = "7ae4a419e82bf32804823be2fb1e1ef1"
 CLIENT_NAME: str = "SMG Client"
 GAME_NAME: str = "Super Mario Galaxy"
 
+PATCH_FILE_SIZE = 0x1000
+
 class RomInfo(NamedTuple):
     game_id: str
     md5: str

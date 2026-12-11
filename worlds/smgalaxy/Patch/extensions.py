@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import ClassVar
 
 from wiithon import WiiIsoPatcher
 from wiithon.formats.dol import DOL
@@ -7,7 +8,7 @@ NOP = b'\x60\x00\x00\x00'
 
 
 class SMGObject(ABC):
-    patcher: WiiIsoPatcher
+    patcher: ClassVar[WiiIsoPatcher]
     path: str
 
     def __init__(self, path: str):
