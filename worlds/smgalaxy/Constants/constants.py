@@ -24,7 +24,12 @@ ROM_INFOS = [
 EXPECTED_GAME_IDS: list[str] = [info.game_id for info in ROM_INFOS]
 CLEAN_MD5S: list[str] = [info.md5 for info in ROM_INFOS]
 
+# Patch Window
 PATCH_LOGGER: str = "SMG Patcher Logger"
+DEFAULT_PATCHING_MESSAGE: str = "Start patching!"
+DEFAULT_PATCH_MESSAGE: str = "No patch file selected"
+DEFAULT_BASE_MESSAGE: str = "No vanilla iso file selected"
+DEFAULT_DESTINATION_MESSAGE: str = "No destination folder selected"
 
 WAIT_TIMER_LONG_TIMEOUT: int = 5
 WAIT_TIMER_SHORT_TIMEOUT: float = 0.125

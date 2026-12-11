@@ -1,6 +1,7 @@
 import os
 import settings
-from .Constants.constants import CLEAN_MD5S, GAME_NAME, EXPECTED_GAME_IDS, ROM_INFOS, InvalidCleanISOError, PATCH_LOGGER, RomInfo
+
+from .Constants.constants import CLEAN_MD5S, GAME_NAME, EXPECTED_GAME_IDS, ROM_INFOS, InvalidCleanISOError, PATCH_LOGGER
 
 class EmulatorExecutable(settings.UserFilePath):
     """
