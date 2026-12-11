@@ -50,7 +50,6 @@ class TitleScreen(SMGObject):
         self.arc_file = Rarc.read(BytesIO(uncompressed_bytes))
 
     def update(self, **kwargs) -> None:
-
         names_image_data, _, _, width, height = texture_utils.encode_image_from_path(
             BytesIO(PROJECT_ROOT.joinpath('Patch', 'SMGObjects', 'names.png').read_bytes()),
             ImageFormat.RGB5A3, PaletteFormat.IA8)
