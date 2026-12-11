@@ -10,9 +10,9 @@ from kivymd.uix.label import MDLabel
 from kivymd.uix.screen import MDScreen
 
 from .SMGRandomizer import SuperMarioGalaxyRandomiser
+from ..Constants.constants import PATCH_LOGGER, \
+    DEFAULT_PATCH_MESSAGE, DEFAULT_BASE_MESSAGE, DEFAULT_DESTINATION_MESSAGE, DEFAULT_PATCHING_MESSAGE
 from ..SMGSettings import get_base_rom_path, get_modded_rom_dir, set_base_rom_path, set_modded_rom_dir
-
-from ..Constants.constants import PATCH_LOGGER, DEFAULT_PATCH_MESSAGE, DEFAULT_BASE_MESSAGE, DEFAULT_DESTINATION_MESSAGE, DEFAULT_PATCHING_MESSAGE
 
 
 logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
