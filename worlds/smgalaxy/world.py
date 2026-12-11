@@ -125,6 +125,8 @@ class SMGWorld(World):
 
     def create_regions(self):
         regions.create_regions(self)
+        for loc, data in hungry_luma_events_table.items():
+            self.get_region(data.region).add_event(loc, "Hungry Luma Event")
 
     def get_galaxy_counts(self) -> dict[str, int]:
         """Gets all the required galaxy required counts for each dome number and galaxies within that dome."""
@@ -178,7 +180,8 @@ class SMGWorld(World):
     def set_rules(self):
         Rules.set_rules(self, self.player)
         for loc, data in hungry_luma_events_table.items():
-            self.get_region(data.region).add_event(loc, "Hungry Luma Event", rule=data.default_access)
+            if data.default_access:
+                self.set_rule(self.get_location(loc), data.default_access)
     
     def create_item(self, name: str) -> SMGItem:
         item = items.SMGItem(name, self.player, items.all_items_table[name])
