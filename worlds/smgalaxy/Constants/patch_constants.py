@@ -42,6 +42,12 @@ WHITE = (255, 255, 255)
 OLD_CAP_COLOUR = (181, 0, 0)
 OLD_GLOVES_COLOUR = (153, 153, 153)
 
+class MarioParts(StrEnum):
+    HAT = "Hat"
+    OVERALLS = "Overalls"
+    SHOES = "Shoes"
+    GLOVES = "Gloves"
+
 # ASTRODOME
 PLACEMENT_PATH = "/jmp/placement/"
 START_PATH = "/jmp/start/"

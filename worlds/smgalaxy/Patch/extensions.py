@@ -15,7 +15,7 @@ class SMGObject(ABC):
         self.path = path
 
     @abstractmethod
-    def update(self, **kwargs) -> None:
+    def update(self) -> None:
         ...
 
 

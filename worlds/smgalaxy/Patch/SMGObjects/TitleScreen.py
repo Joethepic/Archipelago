@@ -42,6 +42,8 @@ from ...Constants.patch_constants import TITLE_SCREEN_LOGO_PATH, TITLE_SCREEN_BR
 
 
 class TitleScreen(SMGObject):
+    arc_file: Rarc
+
     def __init__(self) -> None:
         super().__init__(TITLE_SCREEN_LOGO_PATH)
 
@@ -49,7 +51,7 @@ class TitleScreen(SMGObject):
         uncompressed_bytes = Yaz0.read(BytesIO(compressed_bytes)).data
         self.arc_file = Rarc.read(BytesIO(uncompressed_bytes))
 
-    def update(self, **kwargs) -> None:
+    def update(self) -> None:
         names_image_data, _, _, width, height = texture_utils.encode_image_from_path(
             BytesIO(PROJECT_ROOT.joinpath('Patch', 'SMGObjects', 'names.png').read_bytes()),
             ImageFormat.RGB5A3, PaletteFormat.IA8)

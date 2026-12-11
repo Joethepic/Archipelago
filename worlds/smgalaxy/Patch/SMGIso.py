@@ -12,6 +12,7 @@ from wiithon.crypto.part_writer import CryptPartWriter
 from wiithon.disc.layout import PART_H3_OFFSET, H3_TABLE_SIZE, TMD_DATA_SIZE_OFFSET
 
 from .extensions import SMGObject
+from .SMGObjects.Mario import Mario
 from .SMGObjects.PatchFile import PatchFile
 from .SMGObjects.PowerStar import PowerStar
 from .SMGObjects.TitleScreen import TitleScreen
@@ -48,6 +49,7 @@ class SMGIso:
             objects: list[SMGObject] = [
                 PowerStar(),  # Needs fixing
                 TitleScreen(),
+                Mario(),
             ]
             
             for object in objects:

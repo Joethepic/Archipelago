@@ -174,8 +174,7 @@ class PowerStar(SMGObject):
         uncompressed_bytes = Yaz0.read(BytesIO(compressed_bytes)).data
         self.arc_file = Rarc.read(BytesIO(uncompressed_bytes))
 
-    def update(self, **kwargs):
-
+    def update(self):
         class SuperBDL(BDL):
             @classmethod
             def read(cls, stream: BytesIO) -> "SuperBDL":
@@ -185,7 +184,6 @@ class PowerStar(SMGObject):
                 return obj
 
             def write(self, stream: BytesIO) -> None:
-                print("WRITING SUPERBDL")
                 stream.write(self.data.getvalue())
 
         def replace_colour(texture: BTI, colour: tuple):
