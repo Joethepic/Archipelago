@@ -177,6 +177,8 @@ class SMGWorld(World):
 
     def set_rules(self):
         Rules.set_rules(self, self.player)
+        for loc, data in hungry_luma_events_table.items():
+            self.get_region(data.region).add_event(loc, "Hungry Luma Event", rule=data.default_access)
     
     def create_item(self, name: str) -> SMGItem:
         item = items.SMGItem(name, self.player, items.all_items_table[name])
