@@ -1,4 +1,4 @@
-from enum import StrEnum
+from enum import IntEnum, StrEnum
 from importlib import resources
 from importlib.abc import Traversable
 from typing import NamedTuple
@@ -84,12 +84,23 @@ class ObjInfoFieldNames(StrEnum):
     DEMO_GROUP_ID = "DemoGroupId"
     MAP_PARTS_ID = "MapParts_ID"
 
+class DestinationType(StrEnum):
+    DOME = "Dome"
+    HUNGRY_LUMA = "Hungry Luma"
+    LAUNCH_STAR = "Launch Star"
+    GATEWAY = "Gateway"
+
 class GalaxyDestination(NamedTuple):
-    name: str
-    type: str
+    old_name: str
+    new_name: str
+    destination_type: DestinationType
     dome_index: int
     orbit_index: int
-    old_luma_name: str
+
+class GalaxyType(IntEnum):
+    MAJOR = 0
+    MINOR = 1
+    BOSS = 2
 
 index_to_layer = {1: 'layera',
                   2: 'layerb',
@@ -177,4 +188,76 @@ FILL_TYPE_TO_COLOUR_INDEX: dict[ItemClassification, int] = {
     ItemClassification.progression_deprioritized_skip_balancing: PowerStarColorEnum.YELLOW,
     ItemClassification.progression_skip_balancing: PowerStarColorEnum.YELLOW,
     ItemClassification.progression_deprioritized: PowerStarColorEnum.YELLOW
+}
+
+DEFAULT_LOCATIONS = {
+    "Dome 1 First Orbit Galaxy": "Good Egg Galaxy",
+    "Dome 1 Second Orbit Galaxy": "Honeyhive Galaxy",
+    "Dome 1 Third Orbit Galaxy": "Loopdeeloop Galaxy",
+    "Dome 1 Fourth Orbit Galaxy": "Flipswitch Galaxy",
+    "Dome 1 Fifth Orbit Galaxy": "Bowser Jr.'s Robot Reactor",
+    
+    "Dome 2 First Orbit Galaxy": "Space Junk Galaxy",
+    "Dome 2 Second Orbit Galaxy": "Rolling Green Galaxy",
+    "Dome 2 Third Orbit Galaxy": "Battlerock Galaxy",
+    "Dome 2 Fourth Orbit Galaxy": "Hurry-Scurry Galaxy",
+    "Dome 2 Fifth Orbit Galaxy": "Bowser's Star Reactor",
+    
+    "Dome 3 First Orbit Galaxy": "Beach Bowl Galaxy",
+    "Dome 3 Second Orbit Galaxy": "Bubble Breeze Galaxy",
+    "Dome 3 Third Orbit Galaxy": "Ghostly Galaxy",
+    "Dome 3 Fourth Orbit Galaxy": "Buoy Base Galaxy",
+    "Dome 3 Fifth Orbit Galaxy": "Bowser Jr.'s Airship Armada",
+    
+    "Dome 4 First Orbit Galaxy": "Gusty Garden Galaxy",
+    "Dome 4 Second Orbit Galaxy": "Freezeflame Galaxy",
+    "Dome 4 Third Orbit Galaxy": "Dusty Dune Galaxy",
+    "Dome 4 Fourth Orbit Galaxy": "Honeyclimb Galaxy",
+    "Dome 4 Fifth Orbit Galaxy": "Bowser's Dark Matter Plant",
+    
+    "Dome 5 First Orbit Galaxy": "Gold Leaf Galaxy",
+    "Dome 5 Second Orbit Galaxy": "Sea Slide Galaxy",
+    "Dome 5 Third Orbit Galaxy": "Toy Time Galaxy",
+    "Dome 5 Fourth Orbit Galaxy": "Bonefin Galaxy",
+    "Dome 5 Fifth Orbit Galaxy": "Bowser Jr.'s Lava Reactor",
+    
+    "Dome 6 First Orbit Galaxy": "Deep Dark Galaxy",
+    "Dome 6 Second Orbit Galaxy": "Dreadnought Galaxy",
+    "Dome 6 Third Orbit Galaxy": "Matter Splatter Galaxy",
+    "Dome 6 Fourth Orbit Galaxy": "Melty Molten Galaxy",
+
+    "Sweet Sweet Hungry Luma": "Sweet Sweet Galaxy",
+    "Sling Pod Hungry Luma": "Sling Pod Galaxy",
+    "Drip Drop Hungry Luma": "Drip Drop Galaxy",
+    "Bigmouth Hungry Luma": "Bigmouth Galaxy",
+    "Sand Spiral Hungry Luma": "Sand Spiral Galaxy",
+    "Snow Cap Hungry Luma": "Snow Cap Galaxy",
+    "Boo's Boneyard Hungry Luma": "Boo's Boneyard Galaxy",
+
+    "Gateway Dome": "Gateway Galaxy",
+    
+    "Rolling Gizmo Launch Star": "Rolling Gizmo Galaxy",
+    "Loopdeeswoop Launch Star": "Loopdeeswoop Galaxy",
+    "Bubble Blast Launch Star": "Bubble Blast Galaxy",
+}
+
+ORBIT_CONVERTER: dict[str, int] = {
+    "First": 1,
+    "Second": 2,
+    "Third": 3,
+    "Fourth": 4,
+    "Fifth": 5,
+}
+
+LUMA_CONVERTER: dict[str, tuple[int, int]] = {
+    "Sweet Sweet Galaxy": (1, -1),
+    "Sling Pod Galaxy": (2, -1),
+    "Drip Drop Galaxy": (3, -1),
+    "Bigmouth Galaxy": (4, -1),
+    "Sand Spiral Galaxy": (5, -1),
+    "Snow Cap Galaxy": (6, -1),
+    "Boo's Boneyard Galaxy": (7, -1),
+    "Rolling Gizmo Galaxy": (-1, 0),
+    "Loopdeeswoop Galaxy": (-1, 1),
+    "Bubble Blast Galaxy": (-1, 2),
 }
