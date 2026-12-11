@@ -990,7 +990,7 @@ def set_rules(world: "SMGWorld", player: int):
                                                  "Snow Cap: Star Bunnies in the Snow")
     world.get_region(regname.SNOWCAP1GLASS).connect(world.get_region(regname.SNOWCAP1SNOWY),
                                                  "Snow Cap: Glass Sphere Sling Star")
-    world.get_region(regname.SHIP).connect(world.get_region(regname.GATEWAY), "Gateway Dome",
+    world.get_region(regname.SHIP).connect(world.get_region(regname.GATEWAY), "Gateway",
                     Has("Grand Star", 5))
     world.get_region(regname.GATEWAY).connect(world.get_region(regname.GATEWAY1HOMEP),
                                               "Gateway: Grand Star Rescue")

@@ -42,7 +42,7 @@ gal_minor_entr_list: list[str] = ["Dome 1 Third Orbit Galaxy", "Dome 2 Second Or
                                   "Dome 3 Fourth Orbit Galaxy"]
 
 obs_entr_list: list[str] = ["Sweet Sweet Hungry Luma", "Sling Pod Hungry Luma", "Drip Drop Hungry Luma",
-                            "Bigmouth Hungry Luma", "Sand Spiral Hungry Luma", "Snow Cap Hungry Luma", "Gateway Dome",
+                            "Bigmouth Hungry Luma", "Sand Spiral Hungry Luma", "Snow Cap Hungry Luma", "Gateway",
                             "Boo's Boneyard Hungry Luma", "Rolling Gizmo Launch Star", "Loopdeeswoop Launch Star",
                             "Bubble Blast Launch Star"]
 
@@ -618,18 +618,29 @@ region_list: dict[str, SMGRegionData] = {
 }
 
 major_galaxy_list: list[str] = [key for key, data in region_list.items() if data.type == "Major"]
+major_galaxy_list_ign: list[str] = [region_list[galaxy].in_game_name for galaxy in major_galaxy_list]
 
 minor_galaxy_list: list[str] = [key for key, data in region_list.items() if data.type == "Minor"]
+minor_galaxy_list_ign: list[str] = [region_list[galaxy].in_game_name for galaxy in minor_galaxy_list]
 
 boss_galaxy_list: list[str] = [key for key, data in region_list.items() if data.type == "Boss"]
+boss_galaxy_list_ign: list[str] = [region_list[galaxy].in_game_name for galaxy in boss_galaxy_list]
 
 specials_galaxy_list: list[str] = [key for key, data in region_list.items() if data.type == "Special"]
+specials_galaxy_list_ign: list[str] = [region_list[galaxy].in_game_name for galaxy in specials_galaxy_list]
 
 galaxies_list: list[str] = []
 galaxies_list.extend(major_galaxy_list)
 galaxies_list.extend(minor_galaxy_list)
 galaxies_list.extend(boss_galaxy_list)
 galaxies_list.extend(specials_galaxy_list)
+
+galaxies_list_ign: list[str] = []
+galaxies_list_ign.extend(major_galaxy_list_ign)
+galaxies_list_ign.extend(minor_galaxy_list_ign)
+galaxies_list_ign.extend(boss_galaxy_list_ign)
+galaxies_list_ign.extend(specials_galaxy_list_ign)
+
 def by_type_shuffle(world: "SMGWorld", entrances: list, galaxies: list[str]):
     for entrance in entrances:
         slot = world.get_entrance(entrance)
@@ -736,7 +747,7 @@ def disconnect_from_option(world: "SMGWorld") -> str:
         disconnect_entrance_for_randomization(world.get_entrance("Bigmouth Hungry Luma"), 0, regname.BIGMOUTH)
         disconnect_entrance_for_randomization(world.get_entrance("Sand Spiral Hungry Luma"), 0, regname.SANDSPIRAL)
         disconnect_entrance_for_randomization(world.get_entrance("Snow Cap Hungry Luma"), 0, regname.SNOWCAP)
-        disconnect_entrance_for_randomization(world.get_entrance("Gateway Dome"), 0, regname.GATEWAY)
+        disconnect_entrance_for_randomization(world.get_entrance("Gateway"), 0, regname.GATEWAY)
         disconnect_entrance_for_randomization(world.get_entrance("Boo's Boneyard Hungry Luma"), 0, regname.BOOBONE)
         disconnect_entrance_for_randomization(world.get_entrance("Rolling Gizmo Launch Star"), 0, regname.ROLLINGGIZ)
         disconnect_entrance_for_randomization(world.get_entrance("Loopdeeswoop Launch Star"), 0, regname.LOOPDEESWOOP)
