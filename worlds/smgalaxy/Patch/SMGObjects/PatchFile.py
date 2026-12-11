@@ -1,30 +1,37 @@
 from abc import abstractmethod
 from io import BytesIO
+import json
+import logging
+from typing import ClassVar
+import zipfile
 
 from wiithon.formats.bcsv import BCSV, BCSVField, calculate_field_hash, BCSVType, BCSVEntry
 from wiithon.formats.rarc import Rarc
-from wiithon.formats.yaz0 import Yaz0
 
+import Utils
 from ..extensions import SMGObject
-from ...Constants.patch_constants import *
-from ...Constants.constants import *
+from ...Constants.constants import AP_WORLD_VERSION_NAME, CLIENT_VERSION, GAME_NAME, PATCH_LOGGER
+from ...Constants.patch_constants import DEFAULT_LOCATIONS, LUMA_CONVERTER, ORBIT_CONVERTER, PATCH_FILE_PATH, DestinationType, GalaxyDestination, GalaxyType
+from ...regions import major_galaxy_list_ign, minor_galaxy_list_ign, boss_galaxy_list_ign, specials_galaxy_list_ign, region_list
+
+
+logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
 
 keys = ["name", "new_name", "type", "unlock", "radius", "angle",
-        "address", "port", "pink_index", "green_index"]
+        "address", "port", "pink_index", "green_index", "old_index", "new_index"]
 hash_dict = {key: calculate_field_hash(key) for key in keys}
 
+FULL_MASK = 0xFFFFFFFF
 
 class PatchObject(SMGObject):
-    arc_file: Rarc
+    arc_file: ClassVar[Rarc]
 
     def __init__(self):
         super().__init__(PATCH_FILE_PATH)
 
-
     @abstractmethod
     def create(self, **kwargs) -> BCSV:
         ...
-
 
     def update(self, **kwargs):
         bcsv: BCSV = self.create(**kwargs)
@@ -32,102 +39,84 @@ class PatchObject(SMGObject):
         stream = BytesIO()
         bcsv.write(stream)
 
-        self.arc_file.add_file("/" + self.__class__.__name__ + ".bcsv", stream.getvalue())
-
+        self.arc_file.add_file(f"./{self.__class__.__name__}.bcsv", stream.getvalue())
 
 class Domes(PatchObject):
-    def __init__(self):
-        # Get the in-game names from the region list
-        self.major_galaxy_list: list[str] = [region_list[galaxy].in_game_name for galaxy, data in region_list.items()
-                                             if data.type == "Major"]
-        self.minor_galaxy_list: list[str] = [region_list[galaxy].in_game_name for galaxy, data in region_list.items()
-                                             if data.type == "Minor"]
-        self.boss_galaxy_list: list[str] = [region_list[galaxy].in_game_name for galaxy, data in region_list.items()
-                                            if data.type == "Boss"]
-        self.special_galaxy_list: list[str] = [region_list[galaxy].in_game_name for galaxy, data in region_list.items()
-                                      if data.type == "Special"]
-        self.gateway: str = region_list[GATEWAY].in_game_name
-
-
-    def create(self, galaxy_shuffle: list[GalaxyDestination], star_requirements: dict[str, int], **kwargs) -> BCSV:
-        requirements: dict[int, dict[int, int]] = {i: {} for i in range(1, 7)}
-
-        for location, requirement in star_requirements.items():
-            dome_index = int(location[1])
-            orbit_index = int(location[3])
-
-            requirements[dome_index][orbit_index] = requirement
-        
+    def create(self, galaxy_shuffle: list[GalaxyDestination], requirements: dict[int, dict[int, int]], **kwargs) -> BCSV:
         fields: list[BCSVField] = [
-            BCSVField(hash_dict["name"], 0xFFFFFFFF, 16, 0, BCSVType.STRING_OFFSET),
-            BCSVField(hash_dict["new_name"], 0xFFFFFFFF, 20, 0, BCSVType.STRING_OFFSET),
-            BCSVField(hash_dict["type"], 0xFFFFFFFF, 8, 0, BCSVType.LONG),
-            BCSVField(hash_dict["unlock"], 0xFFFFFFFF, 12, 0, BCSVType.LONG),
-            BCSVField(hash_dict["radius"], 0xFFFFFFFF, 0, 0, BCSVType.FLOAT),
-            BCSVField(hash_dict["angle"], 0xFFFFFFFF, 4, 0, BCSVType.FLOAT),
+            BCSVField(hash_dict["name"], FULL_MASK, 16, 0, BCSVType.STRING_OFFSET),
+            BCSVField(hash_dict["new_name"], FULL_MASK, 20, 0, BCSVType.STRING_OFFSET),
+            BCSVField(hash_dict["type"], FULL_MASK, 8, 0, BCSVType.LONG),
+            BCSVField(hash_dict["unlock"], FULL_MASK, 12, 0, BCSVType.LONG),
+            BCSVField(hash_dict["radius"], FULL_MASK, 0, 0, BCSVType.FLOAT),
+            BCSVField(hash_dict["angle"], FULL_MASK, 4, 0, BCSVType.FLOAT),
         ]
 
         mini_bcsv = BCSV(fields)
 
         for galaxy in galaxy_shuffle:
             entry: BCSVEntry = BCSVEntry()
-            entry[hash_dict["name"]] = "Mini" + galaxy.patch_test_old_name
-            entry[hash_dict["new_name"]] = "Mini" + galaxy.patch_test_new_name
+            entry[hash_dict["name"]] = galaxy.old_name
+            entry[hash_dict["new_name"]] = galaxy.new_name
 
-            if galaxy.patch_test_new_name in self.major_galaxy_list:
-                galaxy_type = 0
-            elif galaxy.patch_test_new_name in self.minor_galaxy_list + self.special_galaxy_list:
-                galaxy_type = 1
-            elif galaxy.patch_test_new_name in self.boss_galaxy_list:
-                galaxy_type = 2
-            
+            if galaxy.new_name in major_galaxy_list_ign:
+                galaxy_type = GalaxyType.MAJOR
+            elif galaxy.new_name in minor_galaxy_list_ign + specials_galaxy_list_ign:
+                galaxy_type = GalaxyType.MINOR
+            elif galaxy.new_name in boss_galaxy_list_ign:
+                galaxy_type = GalaxyType.BOSS
+
             entry[hash_dict["type"]] = galaxy_type
-            entry[hash_dict["unlock"]] = requirements[galaxy.dome_index][galaxy.orbit_index + 1]
+            entry[hash_dict["unlock"]] = requirements[galaxy.dome_index][galaxy.orbit_index]
             entry[hash_dict["radius"]] = (galaxy.orbit_index + 2) * 2000.0
             entry[hash_dict["angle"]] = galaxy.orbit_index * 230.0 % 360.0
-            print(entry)
+            
+            logger.debug(entry)
+
             mini_bcsv.add_bcsv_entry(entry)
 
         bowser_entry = BCSVEntry()
-        bowser_entry[hash_dict["name"]] = "MiniKoopaBattleVs3Galaxy"
-        bowser_entry[hash_dict["new_name"]] = "MiniKoopaBattleVs3Galaxy"
-        bowser_entry[hash_dict["type"]] = 2
+        bowser_entry[hash_dict["name"]] = "KoopaBattleVs3Galaxy"
+        bowser_entry[hash_dict["new_name"]] = "KoopaBattleVs3Galaxy"
+        bowser_entry[hash_dict["type"]] = GalaxyType.BOSS
         bowser_entry[hash_dict["unlock"]] = 60 # TODO: goal
         bowser_entry[hash_dict["radius"]] = 0.0
         bowser_entry[hash_dict["angle"]] = 0.0
 
-        mini_bcsv.add_bcsv_entry(entry)
+        logger.debug(bowser_entry)
+
+        mini_bcsv.add_bcsv_entry(bowser_entry)
 
         return mini_bcsv
-
 
 class Network(PatchObject):
     def create(self, **kwargs) -> BCSV:
         network_bcsv = BCSV()
-        network_bcsv.add_bcsv_field(BCSVField(hash_dict["address"], 0xFFFFFFFF, 0, 0, BCSVType.LONG), 0)
-        network_bcsv.add_bcsv_field(BCSVField(hash_dict["port"], 0xFFFFFFFF, 4, 0, BCSVType.UNSIGNED_LONG), 0)
+        network_bcsv.add_bcsv_field(BCSVField(hash_dict["address"], FULL_MASK, 0, 0, BCSVType.LONG), 0)
+        network_bcsv.add_bcsv_field(BCSVField(hash_dict["port"], FULL_MASK, 4, 0, BCSVType.UNSIGNED_LONG), 0)
 
         network_entry = BCSVEntry()
-        network_entry[hash_dict["address"]] = 0xC0A8A1D1 - 0x100000000 # temporary (is 192.168.161.209)
+        network_entry[hash_dict["address"]] = 0x7F000001 # is 127.0.0.1
         network_entry[hash_dict["port"]] = 0x4150 # temporary (is 'AP')
-        print(network_entry)
+
+        logger.debug(network_entry)
+        
         network_bcsv.add_bcsv_entry(network_entry)
 
         return network_bcsv
 
-
 class Lumas(PatchObject):
-    def create(self, luma_galaxies: list[GalaxyDestination], **kwargs) -> BCSV:
+    def create(self, luma_destinations: list[GalaxyDestination], **kwargs) -> BCSV:
         luma_bcsv = BCSV()
-        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], 0xFFFFFFFF, 8, 0, BCSVType.STRING_OFFSET), 0)
-        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["new_name"], 0xFFFFFFFF, 12, 0, BCSVType.STRING_OFFSET), 0)
-        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["pink_index"], 0xFFFFFFFF, 0, 0, BCSVType.LONG), -1)
-        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["green_index"], 0xFFFFFFFF, 4, 0, BCSVType.LONG), -1)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], FULL_MASK, 8, 0, BCSVType.STRING_OFFSET), 0)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["new_name"], FULL_MASK, 12, 0, BCSVType.STRING_OFFSET), 0)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["pink_index"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["green_index"], FULL_MASK, 4, 0, BCSVType.LONG), -1)
 
-        for galaxy in luma_galaxies:
+        for galaxy in luma_destinations:
             entry: BCSVEntry = BCSVEntry()
-            entry[hash_dict["name"]] = "Surp" + galaxy.patch_test_old_name
-            entry[hash_dict["new_name"]] = "Surp" + galaxy.patch_test_new_name
+            entry[hash_dict["name"]] = galaxy.old_name
+            entry[hash_dict["new_name"]] = galaxy.new_name
 
             if galaxy.dome_index != None:
                 entry[hash_dict["pink_index"]] = galaxy.dome_index
@@ -139,58 +128,167 @@ class Lumas(PatchObject):
             else:
                 entry[hash_dict["green_index"]] = -1
 
-            print(entry)
+            logger.debug(entry)
+
             luma_bcsv.add_bcsv_entry(entry)
         
+        castle_entry: BCSVEntry = BCSVEntry()
+        castle_entry[hash_dict["name"]] = "PeachCastleFinalGalaxy"
+        castle_entry[hash_dict["new_name"]] = "PeachCastleFinalGalaxy"
+        castle_entry[hash_dict["pink_index"]] = -1
+        castle_entry[hash_dict["green_index"]] = 3
 
-        entry: BCSVEntry = BCSVEntry()
-        entry[hash_dict["name"]] = "SurpPeachCastleFinalGalaxy"
-        entry[hash_dict["new_name"]] = "SurpPeachCastleFinalGalaxy"
-        entry[hash_dict["pink_index"]] = -1
-        entry[hash_dict["green_index"]] = 3
+        logger.debug(castle_entry)
 
-        luma_bcsv.add_bcsv_entry(entry)
+        luma_bcsv.add_bcsv_entry(castle_entry)
 
         return luma_bcsv
             
-
 class Gateway(PatchObject):
     def create(self, gateway_galaxy: GalaxyDestination, **kwargs) -> BCSV:
         gateway_bcsv = BCSV()
-        gateway_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], 0xFFFFFFFF, 0, 0, BCSVType.STRING_OFFSET), 0)
-        gateway_bcsv.add_bcsv_field(BCSVField(hash_dict["new_name"], 0xFFFFFFFF, 4, 0, BCSVType.STRING_OFFSET), 0)
+        gateway_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], FULL_MASK, 0, 0, BCSVType.STRING_OFFSET), 0)
+        gateway_bcsv.add_bcsv_field(BCSVField(hash_dict["new_name"], FULL_MASK, 4, 0, BCSVType.STRING_OFFSET), 0)
 
         entry: BCSVEntry = BCSVEntry()
-        entry[hash_dict["name"]] = "HeavensDoorGalaxy"
-        entry[hash_dict["new_name"]] = gateway_galaxy.name
+        entry[hash_dict["name"]] = gateway_galaxy.old_name
+        entry[hash_dict["new_name"]] = gateway_galaxy.new_name
+
+        logger.debug(entry)
 
         gateway_bcsv.add_bcsv_entry(entry)
 
         return gateway_bcsv
 
+class DomeShuffle(PatchObject):
+    def create(self, shuffle: dict[int, int], **kwargs) -> BCSV:
+        shuffle_bcsv = BCSV()
+        shuffle_bcsv.add_bcsv_field(BCSVField(hash_dict["old_index"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
+        shuffle_bcsv.add_bcsv_field(BCSVField(hash_dict["new_index"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
 
-class PatchFile(SMGObject):
+        for old_index, new_index in shuffle.items():
+            entry: BCSVEntry = BCSVEntry()
+            entry[hash_dict["old_index"]] = old_index - 1
+            entry[hash_dict["new_index"]] = new_index - 1
+
+            logger.debug(entry)
+
+            shuffle_bcsv.add_bcsv_entry(entry)
+
+        return shuffle_bcsv    
+
+class PatchFile:
     objects: dict[str, PatchObject]
 
     def __init__(self):
-        super().__init__(PATCH_FILE_PATH)
-
         self.objects = {
             "Domes": Domes(),
             "Network": Network(),
             "Lumas": Lumas(),
             "Gateway": Gateway(),
+            "DomeShuffle": DomeShuffle(),
         }
 
+    @staticmethod
+    def _parse_galaxies(galaxies: dict[str, str]) -> tuple[list[GalaxyDestination], list[GalaxyDestination], GalaxyDestination]:
+        dome_destinations = []
+        luma_destinations = []
+        gateway_destination = None
 
-    def update(self, galaxy_shuffle: list[GalaxyDestination], luma_shuffle: list[GalaxyDestination], star_requirements: dict[str, int], gateway_galaxy: GalaxyDestination, **kwargs):
+        for location, new_galaxy_name in galaxies.items():
+            old_galaxy_name = DEFAULT_LOCATIONS[location]
+            old_galaxy_ign = region_list[old_galaxy_name].in_game_name
+            new_galaxy_ign = region_list[new_galaxy_name].in_game_name
+
+            if DestinationType.GATEWAY in location:
+                if gateway_destination:
+                    raise ValueError(f"Already parsed a gateway location: {gateway_destination}")
+                destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.GATEWAY, -1, -1)
+                gateway_destination = destination
+            
+            elif DestinationType.DOME in location:
+                segments = location.split(" ")
+                dome_index = int(segments[1])
+                orbit_index = ORBIT_CONVERTER[segments[2]]
+
+                destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.DOME, dome_index, orbit_index)
+                dome_destinations.append(destination)
+
+            elif DestinationType.HUNGRY_LUMA in location:
+                dome_index, orbit_index = LUMA_CONVERTER[old_galaxy_name]
+                destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.HUNGRY_LUMA, dome_index, orbit_index)
+                luma_destinations.append(destination)
+
+            elif DestinationType.LAUNCH_STAR in location:
+                dome_index, orbit_index = LUMA_CONVERTER[old_galaxy_name]
+                destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.LAUNCH_STAR, dome_index, orbit_index)
+                luma_destinations.append(destination)
+
+
+            else:
+                raise ValueError(f"Cannot parse location name: {location}")
+        return dome_destinations, luma_destinations, gateway_destination
+
+    @staticmethod
+    def _parse_galaxy_counts(galaxy_counts: dict[str, int]) -> dict[int, dict[int, int]]:
+        requirements = {i: {} for i in range(1, 7)}
+        for location, requirement in galaxy_counts.items():
+            dome_index = int(location[1])
+            orbit_index = int(location[3:])
+
+            requirements[dome_index][orbit_index] = requirement
+        return requirements
+
+    @staticmethod
+    def _parse_dome_shuffle(dome_shuffle: dict[str, str]) -> dict[int, int]:
+        shuffle = {}
+        for old_dome, new_dome in dome_shuffle.items():
+            old_index = int(old_dome[-1])
+            new_index = int(new_dome[-1])
+
+            shuffle[old_index] = new_index
+        return shuffle
+
+    @classmethod
+    def parse(cls, patch_file: str) -> Rarc:
+        obj = cls()
+
+        with zipfile.ZipFile(patch_file, "r") as zf:
+            output = json.loads(zf.read("patch.json").decode('shift-jis'))
+
+        _check_server_version(output)
+
+        logger.debug("Parsing galaxies...")
+        try:
+            dome_destinations, luma_destinations, gateway_destination = PatchFile._parse_galaxies(output["Galaxies"])
+        except Exception as e:
+            raise ValueError(f"What the fuck is going on is there an error here? {type(e)}: {e}")
+
+        logger.debug("Parsing galaxy counts...")
+        requirements = PatchFile._parse_galaxy_counts(output["Galaxy Counts"])
+
+        logger.debug("Parsing dome shuffle...")
+        shuffle = PatchFile._parse_dome_shuffle(output["Options"]["dome_shuffle"])
+
+        logger.info("Creating empty resource archive...")
+
         PatchObject.arc_file = Rarc.create_empty()
+        
+        for name, object in obj.objects.items():
+            logger.info(f"Creating {name}.bcsv inside the archive...")
+            
+            object.update(galaxy_shuffle=dome_destinations,
+                          luma_destinations=luma_destinations,
+                          gateway_galaxy=gateway_destination,
+                          requirements=requirements,
+                          shuffle=shuffle)
 
-        for name, object in self.objects.items():
-            print(f"Creating {name}.bcsv")
-            object.update(galaxy_shuffle=galaxy_shuffle,
-                          luma_galaxies=luma_shuffle,
-                          star_requirements=star_requirements,
-                          gateway_galaxy=gateway_galaxy)
+        return PatchObject.arc_file
 
-        self.patcher.add_file(self.path, PatchObject.arc_file.get_bytes())
+def _check_server_version(ap_output: dict):
+    """Compares the version provided in the patch manifest against the client's version."""
+    ap_world_version: str = ap_output[AP_WORLD_VERSION_NAME]
+    if ap_world_version != CLIENT_VERSION:
+        raise Utils.VersionException(f"Error! Server was generated with a different {GAME_NAME} " +
+             f"APWorld version.\nThe client version is {CLIENT_VERSION}!\nPlease verify you are using the " +
+             f"same APWorld as the generator, which is '{ap_world_version}'")
