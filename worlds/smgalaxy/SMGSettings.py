@@ -110,7 +110,7 @@ def verify_base_rom() -> None:
         ISOFile.validate(base_rom_path)
     except:
         raise InvalidCleanISOError(f"Invalid vanilla {GAME_NAME} ISO.\nYour ISO may be corrupted or your " +
-            f"MD5 hashes do not match.\nCorrect ISO MD5 hash: {bytes(rom_info.md5):032x}")
+            f"MD5 hashes do not match.\nCorrect ISO MD5 hash: {int(rom_info.md5, 16):032x}")
 
     logger.info("Hash verified!")
 
