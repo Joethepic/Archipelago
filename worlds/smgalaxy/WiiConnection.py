@@ -155,6 +155,8 @@ class WiiConnection:
             except asyncio.IncompleteReadError as error:
                 if error.expected != 2:
                     raise ValueError(f"Something went wrong when reading a data packet. Expected to read {error.expected} bytes, got {error.partial} instead.")
+            except ConnectionResetError:
+                return
             except TimeoutError:
                 pass
             except Exception as error:
@@ -168,6 +170,8 @@ class WiiConnection:
                     print(f"Sent: {packet}")
 
                     self.send_buffer.pop(0)
+            except ConnectionResetError:
+                return
             except Exception as error:
                 print(f"Send error ({type(error).__name__}): {error}")
 

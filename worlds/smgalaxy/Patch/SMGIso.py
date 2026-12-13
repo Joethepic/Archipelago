@@ -185,18 +185,21 @@ def _generate_dol(game_version: str) -> str:
     if not os.path.exists(build_ninja_path):
         subprocess.run([sys.executable, "configure.py", "-v", game_version, "--no-progress"], cwd=petari_dir, check=True)
 
+    logger.debug("Running ninja.")
+
     # Run ninja and produce a new dol
-    with subprocess.Popen(["ninja"], cwd=petari_dir, check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as ninja:
+    with subprocess.Popen(["ninja"], cwd=petari_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as ninja:
         for line in ninja.stdout:
+            line: str
+
+            if line.startswith("#"):
+                continue
+
             segment: str = line.split(" ")[0]
-            if not segment.startswith("["):
+            if not (segment.startswith("[") and segment.endswith("]")):
                 continue
 
-            if not segment.endswith("]"):
-                continue
-
-            segment.replace("[", "").replace("]", "")
-            a, b = segment.split("/")
+            a, b = segment.replace("[", "").replace("]", "").split("/")
 
             logger.info(f"Progress: {int(int(a)/int(b) * 100)}")
 

@@ -240,7 +240,7 @@ DEFAULT_LOCATIONS = {
     "Snow Cap Hungry Luma": "Snow Cap Galaxy",
     "Boo's Boneyard Hungry Luma": "Boo's Boneyard Galaxy",
 
-    "Gateway Dome": "Gateway Galaxy",
+    "Gateway": "Gateway Galaxy",
     
     "Rolling Gizmo Launch Star": "Rolling Gizmo Galaxy",
     "Loopdeeswoop Launch Star": "Loopdeeswoop Galaxy",

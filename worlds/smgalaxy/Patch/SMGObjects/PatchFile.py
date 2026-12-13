@@ -18,7 +18,8 @@ from ...regions import major_galaxy_list_ign, minor_galaxy_list_ign, boss_galaxy
 logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
 
 keys = ["name", "new_name", "type", "unlock", "radius", "angle",
-        "address", "port", "pink_index", "green_index", "old_index", "new_index"]
+        "address", "port", "pink_index", "green_index", "old_index", "new_index",
+        "body_part", "colour"]
 hash_dict = {key: calculate_field_hash(key) for key in keys}
 
 FULL_MASK = 0xFFFFFFFF
@@ -39,7 +40,7 @@ class PatchObject(SMGObject):
         stream = BytesIO()
         bcsv.write(stream)
 
-        self.arc_file.add_file(f"./{self.__class__.__name__}.bcsv", stream.getvalue())
+        self.arc_file.add_file(f"Patch/{self.__class__.__name__}.bcsv", stream.getvalue())
 
 class Domes(PatchObject):
     def create(self, galaxy_shuffle: list[GalaxyDestination], requirements: dict[int, dict[int, int]], **kwargs) -> BCSV:
@@ -96,7 +97,7 @@ class Network(PatchObject):
         network_bcsv.add_bcsv_field(BCSVField(hash_dict["port"], FULL_MASK, 4, 0, BCSVType.UNSIGNED_LONG), 0)
 
         network_entry = BCSVEntry()
-        network_entry[hash_dict["address"]] = 0x7F000001 # is 127.0.0.1
+        network_entry[hash_dict["address"]] = 0x7F000001 # is 127.0.0.1 (localhost)
         network_entry[hash_dict["port"]] = 0x4150 # temporary (is 'AP')
 
         logger.debug(network_entry)
@@ -168,8 +169,8 @@ class DomeShuffle(PatchObject):
 
         for old_index, new_index in shuffle.items():
             entry: BCSVEntry = BCSVEntry()
-            entry[hash_dict["old_index"]] = old_index - 1
-            entry[hash_dict["new_index"]] = new_index - 1
+            entry[hash_dict["old_index"]] = old_index
+            entry[hash_dict["new_index"]] = new_index
 
             logger.debug(entry)
 
@@ -177,17 +178,35 @@ class DomeShuffle(PatchObject):
 
         return shuffle_bcsv    
 
+class MarioColours(PatchObject):
+    def create(self, colours: dict[str, str], **kwargs) -> BCSV:
+        colours_bcsv = BCSV()
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["body_part"], FULL_MASK, 0, 0, BCSVType.STRING_OFFSET), 0)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["colour"], FULL_MASK, 4, 0, BCSVType.STRING_OFFSET), 0)
+
+        for body_part, colour in colours.items():
+            entry = BCSVEntry()
+            entry[hash_dict["body_part"]] = body_part
+            entry[hash_dict["colour"]] = colour
+
+            logger.debug(entry)
+
+            colours_bcsv.add_bcsv_entry(entry)
+
+        return colours_bcsv
+
 class PatchFile:
-    objects: dict[str, PatchObject]
+    objects: list[PatchObject]
 
     def __init__(self):
-        self.objects = {
-            "Domes": Domes(),
-            "Network": Network(),
-            "Lumas": Lumas(),
-            "Gateway": Gateway(),
-            "DomeShuffle": DomeShuffle(),
-        }
+        self.objects = [
+            Domes(),
+            Network(),
+            Lumas(),
+            Gateway(),
+            DomeShuffle(),
+            MarioColours(),
+        ]
 
     @staticmethod
     def _parse_galaxies(galaxies: dict[str, str]) -> tuple[list[GalaxyDestination], list[GalaxyDestination], GalaxyDestination]:
@@ -200,13 +219,7 @@ class PatchFile:
             old_galaxy_ign = region_list[old_galaxy_name].in_game_name
             new_galaxy_ign = region_list[new_galaxy_name].in_game_name
 
-            if DestinationType.GATEWAY in location:
-                if gateway_destination:
-                    raise ValueError(f"Already parsed a gateway location: {gateway_destination}")
-                destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.GATEWAY, -1, -1)
-                gateway_destination = destination
-            
-            elif DestinationType.DOME in location:
+            if DestinationType.DOME in location:
                 segments = location.split(" ")
                 dome_index = int(segments[1])
                 orbit_index = ORBIT_CONVERTER[segments[2]]
@@ -223,7 +236,12 @@ class PatchFile:
                 dome_index, orbit_index = LUMA_CONVERTER[old_galaxy_name]
                 destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.LAUNCH_STAR, dome_index, orbit_index)
                 luma_destinations.append(destination)
-
+                
+            elif DestinationType.GATEWAY in location:
+                if gateway_destination:
+                    raise ValueError(f"Already parsed a gateway location: {gateway_destination}")
+                destination = GalaxyDestination(old_galaxy_ign, new_galaxy_ign, DestinationType.GATEWAY, -1, -1)
+                gateway_destination = destination
 
             else:
                 raise ValueError(f"Cannot parse location name: {location}")
@@ -259,10 +277,7 @@ class PatchFile:
         _check_server_version(output)
 
         logger.debug("Parsing galaxies...")
-        try:
-            dome_destinations, luma_destinations, gateway_destination = PatchFile._parse_galaxies(output["Galaxies"])
-        except Exception as e:
-            raise ValueError(f"What the fuck is going on is there an error here? {type(e)}: {e}")
+        dome_destinations, luma_destinations, gateway_destination = PatchFile._parse_galaxies(output["Galaxies"])
 
         logger.debug("Parsing galaxy counts...")
         requirements = PatchFile._parse_galaxy_counts(output["Galaxy Counts"])
@@ -273,15 +288,17 @@ class PatchFile:
         logger.info("Creating empty resource archive...")
 
         PatchObject.arc_file = Rarc.create_empty()
+        PatchObject.arc_file.get_node("ROOT").name = "Patch"
         
-        for name, object in obj.objects.items():
-            logger.info(f"Creating {name}.bcsv inside the archive...")
+        for object in obj.objects:
+            logger.info(f"Creating {object.__class__.__name__}.bcsv inside the archive...")
             
             object.update(galaxy_shuffle=dome_destinations,
                           luma_destinations=luma_destinations,
                           gateway_galaxy=gateway_destination,
                           requirements=requirements,
-                          shuffle=shuffle)
+                          shuffle=shuffle,
+                          colours=output["Options"]["mario_colors"])
 
         return PatchObject.arc_file
 
