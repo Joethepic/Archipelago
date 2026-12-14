@@ -145,6 +145,8 @@ TITLE_SCREEN_BRLYT_PATH = "/blyt/titlelogo.brlyt"
 
 # SMGDOL
 GATEWAY_IN_GAME: str = region_list[GATEWAY].in_game_name
+SURPRISED_BDL_BASE_NAME: str = "minisurprisedgalaxy.bdl"
+SURPRISED_BTK_BASE_NAME: str = "minisurprisedgalaxy.btk"
 
 NAME_TO_CREATE_FUNCTION_START_ADDRESS = 0x80533980
 NAME_TO_CREATE_FUNCTION_ELEMENT_COUNT = 1183
@@ -256,13 +258,13 @@ ORBIT_CONVERTER: dict[str, int] = {
 }
 
 LUMA_CONVERTER: dict[str, tuple[int, int]] = {
-    "Sweet Sweet Galaxy": (1, -1),
-    "Sling Pod Galaxy": (2, -1),
-    "Drip Drop Galaxy": (3, -1),
-    "Bigmouth Galaxy": (4, -1),
-    "Sand Spiral Galaxy": (5, -1),
-    "Snow Cap Galaxy": (6, -1),
-    "Boo's Boneyard Galaxy": (7, -1),
+    "Sweet Sweet Galaxy": (0, -1),
+    "Sling Pod Galaxy": (1, -1),
+    "Drip Drop Galaxy": (2, -1),
+    "Bigmouth Galaxy": (3, -1),
+    "Sand Spiral Galaxy": (4, -1),
+    "Snow Cap Galaxy": (5, -1),
+    "Boo's Boneyard Galaxy": (6, -1),
     "Rolling Gizmo Galaxy": (-1, 0),
     "Loopdeeswoop Galaxy": (-1, 1),
     "Bubble Blast Galaxy": (-1, 2),

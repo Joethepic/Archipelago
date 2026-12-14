@@ -89,6 +89,8 @@ class PatchWindow(ThemedApp):
     log_info: ProgressUILog
 
     def __init__(self, patch_path: str):
+        super().__init__()
+        
         self.patch_path = patch_path
 
         self.title = self.base_title
@@ -103,8 +105,6 @@ class PatchWindow(ThemedApp):
         self.patch_button = None
         self.empty_button = None
         self.log_info = None
-
-        super().__init__()
 
     def set_patch_path(self, path: str) -> None:
         if not path:

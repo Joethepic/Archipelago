@@ -13,8 +13,10 @@ from wiithon.disc.layout import PART_H3_OFFSET, H3_TABLE_SIZE, TMD_DATA_SIZE_OFF
 
 from .extensions import SMGObject
 from .SMGObjects.Mario import Mario
+from .SMGObjects.Gateway import Gateway
 from .SMGObjects.PatchFile import PatchFile
 from .SMGObjects.PowerStar import PowerStar
+from .SMGObjects.SurprisedGalaxy import SurprisedGalaxy
 from .SMGObjects.TitleScreen import TitleScreen
 from ..Constants.constants import CLIENT_VERSION, DOL_VERSION, PATCH_LOGGER, PETARI_ZIP_MD5, PATCH_FILE_SIZE
 from ..Constants.patch_constants import PATCH_FILE_PATH
@@ -50,6 +52,8 @@ class SMGIso:
                 PowerStar(),  # Needs fixing
                 TitleScreen(),
                 Mario(),
+                SurprisedGalaxy(),
+                Gateway(),
             ]
             
             for object in objects:
@@ -77,7 +81,7 @@ class SMGIso:
 
         logger.info("Parsing patch file...")
 
-        arc_file = patch.parse(patch_path)
+        patch_data = patch.parse(patch_path)
 
         # In-place swap of PATCH_FILE_PATH
         with WiiIsoReader(iso_path) as reader:
@@ -97,8 +101,7 @@ class SMGIso:
             writer.h3_table = h3
 
             writer.seek(node.offset)
-            data = arc_file.get_bytes()
-            writer.write(data + bytes(PATCH_FILE_SIZE - len(data)))
+            writer.write(patch_data + bytes(PATCH_FILE_SIZE - len(patch_data)))
             writer.close()
 
             f.seek(entry.offset + PART_H3_OFFSET)

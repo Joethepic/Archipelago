@@ -19,7 +19,7 @@ logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
 
 keys = ["name", "new_name", "type", "unlock", "radius", "angle",
         "address", "port", "pink_index", "green_index", "old_index", "new_index",
-        "body_part", "colour"]
+        "body_part", "colour", "requirement"]
 hash_dict = {key: calculate_field_hash(key) for key in keys}
 
 FULL_MASK = 0xFFFFFFFF
@@ -107,24 +107,27 @@ class Network(PatchObject):
         return network_bcsv
 
 class Lumas(PatchObject):
-    def create(self, luma_destinations: list[GalaxyDestination], **kwargs) -> BCSV:
+    def create(self, luma_destinations: list[GalaxyDestination], luma_requirements: dict[int, int], **kwargs) -> BCSV:
         luma_bcsv = BCSV()
-        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], FULL_MASK, 8, 0, BCSVType.STRING_OFFSET), 0)
-        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["new_name"], FULL_MASK, 12, 0, BCSVType.STRING_OFFSET), 0)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], FULL_MASK, 12, 0, BCSVType.STRING_OFFSET), 0)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["new_name"], FULL_MASK, 16, 0, BCSVType.STRING_OFFSET), 0)
         luma_bcsv.add_bcsv_field(BCSVField(hash_dict["pink_index"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
         luma_bcsv.add_bcsv_field(BCSVField(hash_dict["green_index"], FULL_MASK, 4, 0, BCSVType.LONG), -1)
+        luma_bcsv.add_bcsv_field(BCSVField(hash_dict["requirement"], FULL_MASK, 8, 0, BCSVType.LONG), -1)
 
         for galaxy in luma_destinations:
             entry: BCSVEntry = BCSVEntry()
             entry[hash_dict["name"]] = galaxy.old_name
             entry[hash_dict["new_name"]] = galaxy.new_name
 
-            if galaxy.dome_index != None:
+            if galaxy.dome_index != -1:
                 entry[hash_dict["pink_index"]] = galaxy.dome_index
+                entry[hash_dict["requirement"]] = luma_requirements[galaxy.dome_index]
             else:
                 entry[hash_dict["pink_index"]] = -1
+                entry[hash_dict["requirement"]] = -1
             
-            if galaxy.orbit_index != None:
+            if galaxy.orbit_index != -1:
                 entry[hash_dict["green_index"]] = galaxy.orbit_index
             else:
                 entry[hash_dict["green_index"]] = -1
@@ -138,6 +141,7 @@ class Lumas(PatchObject):
         castle_entry[hash_dict["new_name"]] = "PeachCastleFinalGalaxy"
         castle_entry[hash_dict["pink_index"]] = -1
         castle_entry[hash_dict["green_index"]] = 3
+        castle_entry[hash_dict["requirement"]] = -1
 
         logger.debug(castle_entry)
 
@@ -165,7 +169,7 @@ class DomeShuffle(PatchObject):
     def create(self, shuffle: dict[int, int], **kwargs) -> BCSV:
         shuffle_bcsv = BCSV()
         shuffle_bcsv.add_bcsv_field(BCSVField(hash_dict["old_index"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
-        shuffle_bcsv.add_bcsv_field(BCSVField(hash_dict["new_index"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
+        shuffle_bcsv.add_bcsv_field(BCSVField(hash_dict["new_index"], FULL_MASK, 4, 0, BCSVType.LONG), -1)
 
         for old_index, new_index in shuffle.items():
             entry: BCSVEntry = BCSVEntry()
@@ -258,6 +262,20 @@ class PatchFile:
         return requirements
 
     @staticmethod
+    def _parse_luma_feed_counts(luma_galaxy_counts: dict[str, int]) -> dict[int, int]:
+        requirements = {}
+        for location, requirement in luma_galaxy_counts.items():
+            if DestinationType.DOME in location:
+                segments = location.split(" ")
+                index = int(segments[1]) - 1
+            elif DestinationType.GATEWAY in location:
+                index = 6
+            print(index, requirement)
+            requirements[index] = requirement
+            print("success")
+        return requirements
+
+    @staticmethod
     def _parse_dome_shuffle(dome_shuffle: dict[str, str]) -> dict[int, int]:
         shuffle = {}
         for old_dome, new_dome in dome_shuffle.items():
@@ -268,7 +286,7 @@ class PatchFile:
         return shuffle
 
     @classmethod
-    def parse(cls, patch_file: str) -> Rarc:
+    def parse(cls, patch_file: str) -> bytes:
         obj = cls()
 
         with zipfile.ZipFile(patch_file, "r") as zf:
@@ -282,13 +300,16 @@ class PatchFile:
         logger.debug("Parsing galaxy counts...")
         requirements = PatchFile._parse_galaxy_counts(output["Galaxy Counts"])
 
+        logger.debug("Parsing hungry luma feed counts....")
+        luma_requirements = PatchFile._parse_luma_feed_counts(output["Options"]["observatory_luma_counts"])
+
         logger.debug("Parsing dome shuffle...")
         shuffle = PatchFile._parse_dome_shuffle(output["Options"]["dome_shuffle"])
 
         logger.info("Creating empty resource archive...")
 
         PatchObject.arc_file = Rarc.create_empty()
-        PatchObject.arc_file.get_node("ROOT").name = "Patch"
+        PatchObject.arc_file.get_node('').name = "Patch"
         
         for object in obj.objects:
             logger.info(f"Creating {object.__class__.__name__}.bcsv inside the archive...")
@@ -297,10 +318,11 @@ class PatchFile:
                           luma_destinations=luma_destinations,
                           gateway_galaxy=gateway_destination,
                           requirements=requirements,
+                          luma_requirements=luma_requirements,
                           shuffle=shuffle,
                           colours=output["Options"]["mario_colors"])
 
-        return PatchObject.arc_file
+        return PatchObject.arc_file.get_bytes()
 
 def _check_server_version(ap_output: dict):
     """Compares the version provided in the patch manifest against the client's version."""

@@ -575,7 +575,6 @@ def launch(*launch_args: str):
             from .Patch.SMGRandomizer import SuperMarioGalaxyRandomiser
             if not SuperMarioGalaxyRandomiser().patch(args.apsmg_file):
                 return
-            iso_path = get_modded_rom_dir()
         except Exception as e:
             client_msg: str = (f"An unknown error occurred while trying to patch a file for {CLIENT_NAME}.\n" +
                 f"Additional details:\n{type(e).__name__}: {str(e)}")
