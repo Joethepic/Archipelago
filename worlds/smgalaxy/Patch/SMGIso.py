@@ -18,6 +18,7 @@ from .SMGObjects.PatchFile import PatchFile
 from .SMGObjects.PowerStar import PowerStar
 from .SMGObjects.SurprisedGalaxy import SurprisedGalaxy
 from .SMGObjects.TitleScreen import TitleScreen
+from .SMGStages.AstroDome import AstroDomes
 from ..Constants.constants import CLIENT_VERSION, DOL_VERSION, PATCH_LOGGER, PETARI_ZIP_MD5, PATCH_FILE_SIZE
 from ..Constants.patch_constants import PATCH_FILE_PATH
 from ..SMGSettings import get_base_rom_path, verify_base_rom
@@ -55,6 +56,7 @@ class SMGIso:
                 Mario(True), # Luigi
                 SurprisedGalaxy(),
                 Gateway(),
+                AstroDomes(),
             ]
             
             for object in objects:
