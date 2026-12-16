@@ -284,4 +284,5 @@ class PowerStar(SMGObject):
         btp: BTP
         with self.patcher.edit_as(self.path + "/powerstar.btp", BTP) as btp:
             btp.animation_length = len(colour_indices) + 1
-            btp.key_frames = [KeyFrame("FooMat", 0, colour_indices + [colour_indices[-1]] * 2)]
+            btp.key_frames = [KeyFrame("FooMat", 0, colour_indices + [colour_indices[-1]] * 2),
+                              KeyFrame("Empty", 0, colour_indices + [colour_indices[-1]] * 2)]

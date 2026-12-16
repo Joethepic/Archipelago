@@ -18,7 +18,7 @@ from ...regions import major_galaxy_list_ign, minor_galaxy_list_ign, boss_galaxy
 
 logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
 
-keys = ["name", "new_name", "type", "unlock", "radius", "angle",
+keys = ["name", "new_name", "type", "unlock", "radius", "angle", "value",
         "address", "port", "pink_index", "green_index", "old_index", "new_index",
         "body_part", "colour", "requirement", "stage_name",
         "scenario_1", "scenario_2", "scenario_3", "scenario_4", "scenario_5", "scenario_6", "scenario_7", "scenario_8"]
@@ -45,7 +45,7 @@ class PatchObject(SMGObject):
         self.arc_file.add_file(f"Patch/{self.__class__.__name__}.bcsv", stream.getvalue())
 
 class Domes(PatchObject):
-    def create(self, galaxy_shuffle: list[GalaxyDestination], requirements: dict[int, dict[int, int]], **kwargs) -> BCSV:
+    def create(self, galaxy_shuffle: list[GalaxyDestination], requirements: dict[int, dict[int, int]], goal_count: int, **kwargs) -> BCSV:
         fields: list[BCSVField] = [
             BCSVField(hash_dict["name"], FULL_MASK, 16, 0, BCSVType.STRING_OFFSET),
             BCSVField(hash_dict["new_name"], FULL_MASK, 20, 0, BCSVType.STRING_OFFSET),
@@ -82,7 +82,7 @@ class Domes(PatchObject):
         bowser_entry[hash_dict["name"]] = "KoopaBattleVs3Galaxy"
         bowser_entry[hash_dict["new_name"]] = "KoopaBattleVs3Galaxy"
         bowser_entry[hash_dict["type"]] = GalaxyType.BOSS
-        bowser_entry[hash_dict["unlock"]] = 60 # TODO: goal
+        bowser_entry[hash_dict["unlock"]] = goal_count
         bowser_entry[hash_dict["radius"]] = 0.0
         bowser_entry[hash_dict["angle"]] = 0.0
 
@@ -232,6 +232,28 @@ class StarColours(PatchObject):
 
         return colours_bcsv
 
+class Options(PatchObject):
+    def create(self, hide_galaxy: int, star_colours: int, **kwargs) -> BCSV:
+        options_bcsv = BCSV()
+        options_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], FULL_MASK, 4, 0, BCSVType.STRING_OFFSET), 0)
+        options_bcsv.add_bcsv_field(BCSVField(hash_dict["value"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
+
+        galaxy_entry = BCSVEntry()
+        galaxy_entry[hash_dict["name"]] = "hide_galaxy"
+        galaxy_entry[hash_dict["value"]] = hide_galaxy
+
+        colour_entry = BCSVEntry()
+        colour_entry[hash_dict["name"]] = "star_colours"
+        colour_entry[hash_dict["value"]] = star_colours
+
+        logger.debug(galaxy_entry)
+        logger.debug(colour_entry)
+
+        options_bcsv.add_bcsv_entry(galaxy_entry)
+        options_bcsv.add_bcsv_entry(colour_entry)
+
+        return options_bcsv
+
 class PatchFile:
     objects: list[PatchObject]
 
@@ -244,6 +266,7 @@ class PatchFile:
             DomeShuffle(),
             MarioColours(),
             StarColours(),
+            Options(),
         ]
 
     @staticmethod
@@ -377,7 +400,8 @@ class PatchFile:
                           luma_requirements=luma_requirements,
                           shuffle=shuffle,
                           colours=output["Options"]["mario_colors"],
-                          star_colours=colour_frames)
+                          star_colours=colour_frames,
+                          goal_count=output["Options"]["stars_to_finish"])
 
         return PatchObject.arc_file.get_bytes()
 

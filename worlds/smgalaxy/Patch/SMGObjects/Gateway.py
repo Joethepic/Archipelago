@@ -58,7 +58,7 @@ class Gateway(SMGObject):
         self.arc_file.remove_file("collisionversion")
         self.arc_file.remove_file("revival.brk")
 
-        new_file_path = OBJECT_DATA_PATH + name + ".arc"
+        new_file_path = OBJECT_DATA_PATH + MINIATURE_GATEWAY_NAME + ".arc"
 
         logger.debug(f"Creating {new_file_path}.arc")
 
