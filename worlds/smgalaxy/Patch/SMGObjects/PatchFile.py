@@ -8,18 +8,20 @@ import zipfile
 from wiithon.formats.bcsv import BCSV, BCSVField, calculate_field_hash, BCSVType, BCSVEntry
 from wiithon.formats.rarc import Rarc
 
+from BaseClasses import ItemClassification
 import Utils
 from ..extensions import SMGObject
 from ...Constants.constants import AP_WORLD_VERSION_NAME, CLIENT_VERSION, GAME_NAME, PATCH_LOGGER
 from ...Constants.patch_constants import DEFAULT_LOCATIONS, LUMA_CONVERTER, ORBIT_CONVERTER, PATCH_FILE_PATH, DestinationType, GalaxyDestination, GalaxyType
-from ...regions import major_galaxy_list_ign, minor_galaxy_list_ign, boss_galaxy_list_ign, specials_galaxy_list_ign, region_list
-
+from ...locations import all_location_table
+from ...regions import major_galaxy_list_ign, minor_galaxy_list_ign, boss_galaxy_list_ign, specials_galaxy_list_ign, region_list, galaxies_list_ign
 
 logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
 
 keys = ["name", "new_name", "type", "unlock", "radius", "angle",
         "address", "port", "pink_index", "green_index", "old_index", "new_index",
-        "body_part", "colour", "requirement"]
+        "body_part", "colour", "requirement", "stage_name",
+        "scenario_1", "scenario_2", "scenario_3", "scenario_4", "scenario_5", "scenario_6", "scenario_7", "scenario_8"]
 hash_dict = {key: calculate_field_hash(key) for key in keys}
 
 FULL_MASK = 0xFFFFFFFF
@@ -199,6 +201,37 @@ class MarioColours(PatchObject):
 
         return colours_bcsv
 
+class StarColours(PatchObject):
+    def create(self, star_colours: dict[str, list[int]], **kwargs) -> BCSV:
+        colours_bcsv = BCSV()
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["stage_name"], FULL_MASK, 32, 0, BCSVType.STRING_OFFSET), 0)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_1"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_2"], FULL_MASK, 4, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_3"], FULL_MASK, 8, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_4"], FULL_MASK, 12, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_5"], FULL_MASK, 16, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_6"], FULL_MASK, 20, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_7"], FULL_MASK, 24, 0, BCSVType.LONG), -1)
+        colours_bcsv.add_bcsv_field(BCSVField(hash_dict["scenario_8"], FULL_MASK, 28, 0, BCSVType.LONG), -1)
+
+        for stage, indices in star_colours.items():
+            entry = BCSVEntry()
+            entry[hash_dict["stage_name"]] = stage
+            entry[hash_dict["scenario_1"]] = indices[0]
+            entry[hash_dict["scenario_2"]] = indices[1]
+            entry[hash_dict["scenario_3"]] = indices[2]
+            entry[hash_dict["scenario_4"]] = indices[3]
+            entry[hash_dict["scenario_5"]] = indices[4]
+            entry[hash_dict["scenario_6"]] = indices[5]
+            entry[hash_dict["scenario_7"]] = indices[6]
+            entry[hash_dict["scenario_8"]] = indices[7]
+
+            logger.debug(entry)
+
+            colours_bcsv.add_bcsv_entry(entry)
+
+        return colours_bcsv
+
 class PatchFile:
     objects: list[PatchObject]
 
@@ -210,6 +243,7 @@ class PatchFile:
             Gateway(),
             DomeShuffle(),
             MarioColours(),
+            StarColours(),
         ]
 
     @staticmethod
@@ -270,9 +304,9 @@ class PatchFile:
                 index = int(segments[1]) - 1
             elif DestinationType.GATEWAY in location:
                 index = 6
-            print(index, requirement)
+                
             requirements[index] = requirement
-            print("success")
+        
         return requirements
 
     @staticmethod
@@ -284,6 +318,25 @@ class PatchFile:
 
             shuffle[old_index] = new_index
         return shuffle
+
+    @staticmethod
+    def _parse_locations(locations: dict) -> dict[str, list[int]]:
+        location_information: dict[str, list[int]] = {galaxy: [-1] * 8 for galaxy in galaxies_list_ign}
+        for location, info in locations.items():
+            location_data = all_location_table[location]
+
+            classification = ItemClassification.__getitem__(info["classification"])
+            match classification & 0b111:
+                case ItemClassification.progression:
+                    frame = 5
+                case ItemClassification.useful:
+                    frame = 6
+                case ItemClassification.trap:
+                    frame = 7
+                case _:
+                    frame = 4
+            location_information[location_data.in_game_galaxy_name][location_data.game_address] = frame
+        return location_information
 
     @classmethod
     def parse(cls, patch_file: str) -> bytes:
@@ -306,6 +359,9 @@ class PatchFile:
         logger.debug("Parsing dome shuffle...")
         shuffle = PatchFile._parse_dome_shuffle(output["Options"]["dome_shuffle"])
 
+        logger.debug("Parsing locations...")
+        colour_frames = PatchFile._parse_locations(output["Locations"])
+
         logger.info("Creating empty resource archive...")
 
         PatchObject.arc_file = Rarc.create_empty()
@@ -320,7 +376,8 @@ class PatchFile:
                           requirements=requirements,
                           luma_requirements=luma_requirements,
                           shuffle=shuffle,
-                          colours=output["Options"]["mario_colors"])
+                          colours=output["Options"]["mario_colors"],
+                          star_colours=colour_frames)
 
         return PatchObject.arc_file.get_bytes()
 

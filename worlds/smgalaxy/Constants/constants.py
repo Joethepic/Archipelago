@@ -59,6 +59,12 @@ DEATH_MESSAGES = [
     "flew too close to the sun"
 ]
 
+# Star colours
+COLOUR_FILLER = (0, 238, 238)
+COLOUR_PROGRESSION = (175, 153, 249)
+COLOUR_USEFUL = (109, 139, 232)
+COLOUR_TRAP = (250, 128, 114)
+
 # Colors
 WHITE = (255,  255,  255)
 RED = (255,  0,  0)

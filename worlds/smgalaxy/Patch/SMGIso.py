@@ -49,7 +49,7 @@ class SMGIso:
             SMGObject.patcher = patcher
             
             objects: list[SMGObject] = [
-                PowerStar(),  # Needs fixing
+                PowerStar(),
                 TitleScreen(),
                 Mario(False), # Mario
                 Mario(True), # Luigi
