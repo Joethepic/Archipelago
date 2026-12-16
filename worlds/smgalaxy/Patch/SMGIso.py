@@ -51,7 +51,8 @@ class SMGIso:
             objects: list[SMGObject] = [
                 PowerStar(),  # Needs fixing
                 TitleScreen(),
-                Mario(),
+                Mario(False), # Mario
+                Mario(True), # Luigi
                 SurprisedGalaxy(),
                 Gateway(),
             ]

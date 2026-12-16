@@ -15,6 +15,7 @@ OBJECT_DATA_PATH = "/ObjectData/"
 GATEWAY_PATH: str = "/ObjectData/AstroChildRoom.arc"
 GATEWAY_BDL_NAME = "astrochildroom.bdl"
 MARIO_PATH = "/ObjectData/Mario.arc"
+LUIGI_PATH = "/ObjectData/Luigi.arc"
 SURPRISED_GALAXY_PATH = "/ObjectData/MiniSurprisedGalaxy.arc"
 ASTRO_DOME_PATH = "/StageData/AstroDome.arc"
 ASTRO_DOME_SCENARIO_PATH = "/StageData/AstroDome/AstroDomeScenario.arc"
@@ -22,6 +23,8 @@ ASTRO_GALAXY_PATH: str = "/StageData/AstroGalaxy.arc"
 POWER_STAR_PATH = "/ObjectData/PowerStar.arc"
 TITLE_SCREEN_LOGO_PATH = "/LayoutData/TitleLogo.arc"
 PATCH_FILE_PATH = "/Archipelago/Patch.arc"
+TEXTURES_MARIO_FILE_PATH = "/Archipelago/TexturesMario.arc"
+TEXTURES_LUIGI_FILE_PATH = "/Archipelago/TexturesLuigi.arc"
 
 PROJECT_ROOT: Traversable = resources.files("worlds.smgalaxy")
 
