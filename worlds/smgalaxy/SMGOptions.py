@@ -332,16 +332,21 @@ class HideGalaxy(Choice):
     option_Hide_All = 2
     slot_req = False
 
-class StarColors(Toggle):
+class StarColors(Choice):
     """
-    If this option is enabled, each star in the Star Select screen will be colored according to the classification of
+    Vanilla = All stars in the Star Select menu of a galaxy will start clear and become colored according to item
+    classification after clearing the stage.
+
+    Colored = Each star in the Star Select screen will be colored according to the classification of
     the item on that star location. After it has been collected, the star will be clear
 
-    If the option is disabled, all stars will start clear and become colored according to item classification after
-    clearing the stage.
+    Hide Traps = As Colored, but traps are disguised as other types of items
     """
     display_name = "Star Colors"
     internal_name = "star_colors"
+    option_Vanilla = 0
+    option_Colored = 1
+    option_Hide_Traps = 2
     slot_req = False
 
 class ObservatoryLumaBehavior(Choice): #TODO Jake wants to make a custom option type
