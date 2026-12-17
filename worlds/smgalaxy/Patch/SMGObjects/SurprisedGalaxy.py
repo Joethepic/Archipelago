@@ -1,40 +1,34 @@
+import copy
 from io import BytesIO
+import logging
 
 from gclib.j3d import BDL
-
-from wiithon import WiiIsoPatcher
-from wiithon.formats.rarc import Rarc, RarcFileEntry
+from wiithon.formats.rarc import Rarc
 from wiithon.formats.yaz0 import Yaz0
 
-from ...Constants.patch_constants import OBJECT_DATA_PATH, SURPRISED_GALAXY_PATH
+from ..extensions import SMGObject
+from ...Constants.constants import PATCH_LOGGER
+from ...Constants.patch_constants import OBJECT_DATA_PATH, SURPRISED_GALAXY_PATH, GATEWAY_IN_GAME, SURPRISED_BDL_BASE_NAME, SURPRISED_BTK_BASE_NAME
+from ...regions import specials_galaxy_list_ign
 
 
-class SurprisedGalaxy:
-    bdl_base_name: str = "minisurprisedgalaxy.bdl"
-    btk_base_name: str = "minisurprisedgalaxy.btk"
-    patcher: WiiIsoPatcher
+logger: logging.Logger = logging.getLogger(PATCH_LOGGER)
+
+class SurprisedGalaxy(SMGObject):
     arc_file: Rarc
-    bdl_entry: RarcFileEntry
-    btk_entry: RarcFileEntry
+    bdl: BDL
 
-    scaled = False
+    def __init__(self):
+        super().__init__(SURPRISED_GALAXY_PATH)
 
-    def __init__(self, patcher: WiiIsoPatcher):
-        self.patcher = patcher
-
-        compressed_bytes = patcher.read_file(SURPRISED_GALAXY_PATH)
+        compressed_bytes = self.patcher.read_file(self.path)
         uncompressed_bytes = Yaz0.read(BytesIO(compressed_bytes)).data
         self.arc_file = Rarc.read(BytesIO(uncompressed_bytes))
 
-        self.bdl_entry = self.arc_file.get_file(self.bdl_base_name)
-        self.btk_entry = self.arc_file.get_file(self.btk_base_name)
-    
-    def scale_joints(self, bdl: BDL):
-        if self.scaled:
-            return
-        
-        self.scaled = True
-        for joint in bdl.jnt1.joints:
+        bdl_entry = self.arc_file.get_file(SURPRISED_BDL_BASE_NAME)
+        self.bdl = BDL(BytesIO(bdl_entry.data))
+
+        for joint in self.bdl.jnt1.joints:
             scale = 3.14
             joint.bounding_sphere_radius *= scale
             joint.scale.x *= scale
@@ -47,24 +41,28 @@ class SurprisedGalaxy:
             joint.bounding_box_max.y *= scale
             joint.bounding_box_max.z *= scale
 
-    def create_luma_miniature(self, luma_galaxy_name: str):
-        name: str = luma_galaxy_name.lower()
-        self.bdl_entry.name = name + '.bdl'
-        self.btk_entry.name = name + '.btk'
-        self.arc_file.get_node('').name = name
-        
-        bdl = BDL(BytesIO(self.bdl_entry.data))
-        
-        self.scale_joints(bdl)
-        
-        bdl.jnt1.save()
-        for chunk in bdl.chunks:
+        self.bdl.jnt1.save()
+        for chunk in self.bdl.chunks:
             chunk.save()
-        bdl.save()
+        self.bdl.save()
+    
+    def update(self) -> None:
+        for galaxy_name in specials_galaxy_list_ign:
+            if galaxy_name == GATEWAY_IN_GAME:
+                # Case handled by SMGObject Gateway
+                continue
 
-        self.arc_file.replace_file(self.bdl_entry.name, bdl.data.getvalue())
+            new_arc_file = copy.deepcopy(self.arc_file)
 
-        print(f"Creating {luma_galaxy_name}.arc")
+            new_name = "mini" + galaxy_name.lower()
+            new_arc_file.get_node('').name = new_name
+            new_arc_file.get_file(SURPRISED_BTK_BASE_NAME).name = new_name + '.btk'
+            new_bdl_entry = new_arc_file.get_file(SURPRISED_BDL_BASE_NAME)
+            new_bdl_entry.name = new_name + '.bdl'
+            new_arc_file.replace_file(new_bdl_entry.name, self.bdl.data.getvalue())
 
-        new_file_path = OBJECT_DATA_PATH + luma_galaxy_name + '.arc'
-        self.patcher.add_file(new_file_path, self.arc_file.get_bytes())
+            new_file_path = OBJECT_DATA_PATH + "Mini" + galaxy_name + '.arc'
+            
+            logger.debug(f"Creating {new_file_path}.arc")
+
+            self.patcher.add_file(new_file_path, new_arc_file.get_bytes())

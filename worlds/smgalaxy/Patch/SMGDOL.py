@@ -5,6 +5,8 @@ from wiithon.formats.dol import DOL
 
 from worlds.smgalaxy.Constants.constants import DEFAULT_DEATHLINK_COOLDOWN
 
+from worlds.smgalaxy.Constants.constants import DEFAULT_DEATHLINK_COOLDOWN
+
 
 from .extensions import SMGObject, SMGDOLObject, Pointer
 from .SMGDolObjects.NameObjFactory import NameObjFactory
@@ -29,7 +31,7 @@ class SMGDOL(SMGObject):
     def __init__(self, dol: DOL):
         super().__init__(None)
         self.dol: DOL = dol
-
+        return
         Pointer.dol = self.dol
         SMGDOLObject.dol = self.dol
 
@@ -254,6 +256,101 @@ class SMGDOL(SMGObject):
         # Skip if mario is not killable
         self.write_instruction(PPC.cmpi(0, 30, 0))
         self.write_instruction(PPC.bc(12, 2, self.write_pointer + 7 * 0x4, self.write_pointer))
+
+        # Kill mario, set cooldown timer and decrement death count
+        self.write_instruction(PPC.lbz(3, STATIC_VARIABLE_OFFSETS["Death count"], 31))
+        self.write_instruction(PPC.addi(3, 3, -1))
+        self.write_instruction(PPC.stb(3, STATIC_VARIABLE_OFFSETS["Death count"], 31))
+        self.write_instruction(PPC.lhz(3, STATIC_VARIABLE_OFFSETS[DEATHTIMER], 31))
+        self.write_instruction(PPC.sth(3, STATIC_VARIABLE_OFFSETS["Death cooldown"], 31))
+
+        # Is mario dead
+        self.write_instruction(PPC.mr(3, 29))
+        self.write_instruction(PPC.bl(0x803f1ea4, self.write_pointer))
+        self.write_instruction(PPC.b(self.write_pointer + 2 * 0x4, self.write_pointer))
+
+        # Write death value
+        self.write_instruction(PPC.li(3, 0))
+        self.write_instruction(PPC.stb(3, STATIC_VARIABLE_OFFSETS[ISDEAD], 31))
+
+        #####################
+        ### RECEIVE DEATH ###
+        #####################
+        # Skip if mario doesn't exist
+        self.write_instruction(PPC.bl(0x803f32b8, self.write_pointer))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 11 * 0x4, self.write_pointer))
+
+        # Is mario controllable
+        self.write_instruction(PPC.bl(0x80304204, self.write_pointer))
+        self.write_instruction(PPC.mr(29, 3))
+        self.write_instruction(PPC.cntlzw(3, 3))
+        self.write_instruction(PPC.cntlzw(3, 3))
+        self.write_instruction(PPC.srwi(3, 3, 5))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 4 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.lwz(3, 0x230, 29))
+        self.write_instruction(PPC.bl(0x802e98b8, self.write_pointer))
+
+        # Write value to r30 (invert if disabled, 0 if doesn't exist)
+        self.write_instruction(PPC.b(self.write_pointer + 2 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.li(3, 1))
+        self.write_instruction(PPC.cntlzw(3, 3))
+        self.write_instruction(PPC.srwi(30, 3, 5))
+
+        # Determine if the game can be paused
+        upper, lower = self.get_upper_and_lower_signed(GAMESYSTEM)
+        self.write_instruction(PPC.lis(3, upper))
+        self.write_instruction(PPC.addi(3, 3, lower))
+        self.write_instruction(PPC.lwz(3, 0, 3))
+        self.write_instruction(PPC.lwz(3, 0x24, 3))
+        self.write_instruction(PPC.lwz(3, 0xAC, 3))
+
+        # Skip if scene isn't set yet
+        self.write_instruction(PPC.mr(29, 3))
+        self.write_instruction(PPC.cntlzw(3, 3))
+        self.write_instruction(PPC.cntlzw(3, 3))
+        self.write_instruction(PPC.srwi(3, 3, 5))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 4 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.mr(3, 29))
+        self.write_instruction(PPC.bl(0x8033f384, self.write_pointer))
+        self.write_instruction(PPC.b(self.write_pointer + 2 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.li(3, 0))
+
+        # AND mario controllable and game can be paused, write to r30
+        self.write_instruction(PPC.and_(30, 3, 30))
+
+        # Add one to the kill count if deathlink received and reset
+        self.write_instruction(PPC.lbz(3, STATIC_VARIABLE_OFFSETS[DEATHLINK], 31))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 6 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.li(3, 0))
+        self.write_instruction(PPC.stb(3, STATIC_VARIABLE_OFFSETS[DEATHLINK], 31))
+        self.write_instruction(PPC.lbz(3, STATIC_VARIABLE_OFFSETS["Death count"], 31))
+        self.write_instruction(PPC.addi(3, 3, 1))
+        self.write_instruction(PPC.stb(3, STATIC_VARIABLE_OFFSETS["Death count"], 31))
+
+        # Kill mario if forced
+        self.write_instruction(PPC.lbz(3, STATIC_VARIABLE_OFFSETS[FORCEDEATH], 31))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 2 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.b(self.write_pointer + 13 * 0x4, self.write_pointer))
+
+        # Skip if death count is less than 1
+        self.write_instruction(PPC.lbz(3, STATIC_VARIABLE_OFFSETS["Death count"], 31))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 13 * 0x4, self.write_pointer))
+
+        # Skip if death was recently sent
+        self.write_instruction(PPC.lhz(3, STATIC_VARIABLE_OFFSETS["Death cooldown"], 31))
+        self.write_instruction(PPC.cmpi(0, 3, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 2 * 0x4, self.write_pointer))
+        self.write_instruction(PPC.b(self.write_pointer + 9 * 0x4, self.write_pointer))
+
+        # Skip if mario is not killable
+        self.write_instruction(PPC.cmpi(0, 30, 1))
+        self.write_instruction(PPC.bc(12, 0, self.write_pointer + 7 * 0x4, self.write_pointer))
 
         # Kill mario, set cooldown timer and decrement death count
         self.write_instruction(PPC.lbz(3, STATIC_VARIABLE_OFFSETS["Death count"], 31))

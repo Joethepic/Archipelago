@@ -19,6 +19,8 @@ class AstroGalaxy(SMGObject):
         Shuffle the lumas within the observatory. The list of new galaxies is expected to all have type "luma". The old luma name
         is used to determine which name to replace with the name. The old luma names are not checked for duplicates.
         """
+
+        return
         # Convert to a dict for easy lookup
         new_galaxies_dict: dict[str, str] = {galaxy.old_luma_name: galaxy.name for galaxy in new_galaxies}
 

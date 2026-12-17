@@ -8,7 +8,7 @@ from .SMGSettings import SuperMarioGalaxySettings, EmulatorSettings
 
 class DolphinLauncher:
     """
-    Manages interactions between the LMClient and the dolphin emulator.
+    Manages interactions between the SMGClient and the dolphin emulator.
     """
     emulator_settings: EmulatorSettings
     dolphin_process_name = "dolphin"
