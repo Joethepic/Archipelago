@@ -60,6 +60,6 @@ class Gateway(SMGObject):
 
         new_file_path = OBJECT_DATA_PATH + MINIATURE_GATEWAY_NAME + ".arc"
 
-        logger.debug(f"Creating {new_file_path}.arc")
+        logger.debug(f"Creating {new_file_path}")
 
         self.patcher.add_file(new_file_path, self.arc_file.get_bytes())

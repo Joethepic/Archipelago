@@ -4,8 +4,8 @@ from typing import NamedTuple
 # Client Constants
 AP_WORLD_VERSION_NAME: str = "APWorldVersion"
 CLIENT_VERSION: str = "V0.1.0"
-DOL_VERSION: str = "V0.2.0"
-PETARI_ZIP_MD5 = "407f1ff60b1bc737982cf7ac4e0423d4"
+DOL_VERSION: str = "V0.2.1"
+PETARI_ZIP_MD5 = "01eb7aec5849555209fdae5af18f2e17"
 CLIENT_NAME: str = "SMG Client"
 GAME_NAME: str = "Super Mario Galaxy"
 

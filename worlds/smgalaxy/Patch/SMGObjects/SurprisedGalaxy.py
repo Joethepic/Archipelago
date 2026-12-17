@@ -63,6 +63,6 @@ class SurprisedGalaxy(SMGObject):
 
             new_file_path = OBJECT_DATA_PATH + "Mini" + galaxy_name + '.arc'
             
-            logger.debug(f"Creating {new_file_path}.arc")
+            logger.debug(f"Creating {new_file_path}")
 
             self.patcher.add_file(new_file_path, new_arc_file.get_bytes())

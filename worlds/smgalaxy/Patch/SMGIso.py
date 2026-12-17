@@ -188,7 +188,7 @@ def _generate_dol(game_version: str) -> str:
     # Generate build.ninja if it doesn't exist
     build_ninja_path = os.path.join(petari_dir, "build.ninja")
     if not os.path.exists(build_ninja_path):
-        subprocess.run([sys.executable, "configure.py", "-v", game_version, "--no-progress"], cwd=petari_dir, check=True)
+        subprocess.run([sys.executable, "configure.py", "-v", game_version, "--no-progress", "--non-matching"], cwd=petari_dir, check=True)
 
     logger.debug("Running ninja.")
 
