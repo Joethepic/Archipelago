@@ -159,7 +159,6 @@ def _generate_dol(game_version: str) -> str:
         with open(petari_zip_path, "rb") as petari_zip:
             file_md5 = hashlib.file_digest(petari_zip, "md5").hexdigest().lower()
             if file_md5 != PETARI_ZIP_MD5:
-                logger.error(f"Petari hash does not match.\nGot: {file_md5}, expected: {PETARI_ZIP_MD5}.")
                 raise ValueError(f"Petari hash does not match.\nGot: {file_md5}, expected: {PETARI_ZIP_MD5}.")
 
         logger.info("Unzipping downloaded file...")
