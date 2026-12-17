@@ -233,7 +233,7 @@ class StarColours(PatchObject):
         return colours_bcsv
 
 class Options(PatchObject):
-    def create(self, hide_galaxy: int, star_colours: int, **kwargs) -> BCSV:
+    def create(self, hide_galaxy: int, star_colors: int, **kwargs) -> BCSV:
         options_bcsv = BCSV()
         options_bcsv.add_bcsv_field(BCSVField(hash_dict["name"], FULL_MASK, 4, 0, BCSVType.STRING_OFFSET), 0)
         options_bcsv.add_bcsv_field(BCSVField(hash_dict["value"], FULL_MASK, 0, 0, BCSVType.LONG), -1)
@@ -244,7 +244,7 @@ class Options(PatchObject):
 
         colour_entry = BCSVEntry()
         colour_entry[hash_dict["name"]] = "star_colours"
-        colour_entry[hash_dict["value"]] = star_colours
+        colour_entry[hash_dict["value"]] = star_colors
 
         logger.debug(galaxy_entry)
         logger.debug(colour_entry)
@@ -401,7 +401,9 @@ class PatchFile:
                           shuffle=shuffle,
                           colours=output["Options"]["mario_colors"],
                           star_colours=colour_frames,
-                          goal_count=output["Options"]["stars_to_finish"])
+                          goal_count=output["Options"]["stars_to_finish"],
+                          hide_galaxy=output["Options"]["hide_galaxy"],
+                          star_colors=output["Options"]["star_colors"])
 
         return PatchObject.arc_file.get_bytes()
 
